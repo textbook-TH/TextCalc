@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co wss://iaqtzbkjpbwrwwgabnzy.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>TextCalc - ระบบจัดเก็บรายการหนังสือและคิดค่าตอบแทน</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- โหลด Supabase JS SDK v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- โหลด Supabase JS SDK v2 (ล็อกเวอร์ชัน) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
         body { background-color: #f1f5f9; margin: 0; color: #1e293b; }
@@ -153,6 +153,7 @@
         .svg-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease; }
         .svg-btn svg { width: 18px; height: 18px; stroke-width: 2; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
         .svg-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .svg-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
         
         .svg-receipt { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
         .svg-receipt:hover { background: #2563eb; color: #ffffff; border-color: #2563eb; }
@@ -164,7 +165,7 @@
         .svg-edit:hover { background: #d97706; color: #ffffff; border-color: #d97706; }
 
         .svg-del { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
-        .svg-del:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+        .svg-del:hover:not(:disabled) { background: #dc2626; color: #ffffff; border-color: #dc2626; }
 
         .action-group { display: flex; gap: 6px; justify-content: center; align-items: center; }
 
@@ -176,6 +177,7 @@
         .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
         .page-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
         .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .page-ellipsis { padding: 0 4px; color: #64748b; font-size: 13px; font-weight: 700; user-select: none; }
 
         /* Main Table */
         .table-wrap { overflow-x: auto; }
@@ -731,7 +733,7 @@
                     </div>
                     <button type="button" class="btn-sm filter-balanced-btn" style="height: 36px;" onclick="clearDates()">แสดงทั้งหมด</button>
                     <div class="filter-action-right">
-                        <button type="button" class="btn btn-p03 filter-balanced-btn" onclick="printDoc03()">🖨️ สรุปรายการ</button>
+                        <button type="button" class="btn btn-p03 filter-balanced-btn" onclick="printDoc03()" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปรายการ</button>
                     </div>
                 </div>
 
@@ -781,11 +783,11 @@
                     </div>
                     <div class="form-group mobile-hide-col" style="width: 120px;">
                         <label>ร้อยละ (%)</label>
-                        <input type="number" id="percentInput" value="30" min="0" max="100" oninput="renderAll()">
+                        <input type="number" id="percentInput" value="30" min="0" max="100" oninput="renderCompTable()" onchange="clampPercentInput()">
                     </div>
                     <button type="button" class="btn-sm filter-balanced-btn" style="height: 36px;" onclick="clearDates()">แสดงทั้งหมด</button>
                     <div class="filter-action-right">
-                        <button type="button" class="btn btn-p02 filter-balanced-btn" onclick="printDoc02()">🖨️ สรุปค่าตอบแทน</button>
+                        <button type="button" class="btn btn-p02 filter-balanced-btn" onclick="printDoc02()" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปค่าตอบแทน</button>
                     </div>
                 </div>
 
@@ -833,15 +835,17 @@
 
 <script>
     // =========================================================================
-    // 0. ตั้งค่าการเชื่อมต่อ Supabase Client
+    // 0. ตั้งค่าการเชื่อมต่อ Supabase Client และค่าคงที่ระบบ
     // =========================================================================
     const SUPABASE_URL = 'https://iaqtzbkjpbwrwwgabnzy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_2qwJoqjcloS9DMv36lN72A_2FQbfFVE';
+    const ALLOWED_EMAIL_DOMAIN = '@kmitl.ac.th';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // ตัวแปรเก็บข้อมูลโปรไฟล์ผู้ดูแลระบบที่ล็อกอินสำเร็จ
+    // ตัวแปรเก็บข้อมูลโปรไฟล์ผู้ดูแลระบบที่ล็อกอินสำเร็จ และตัวนับป้องกัน Race Condition
     let currentAdmin = null;
     let isLoadingData = false;
+    let fetchRequestId = 0;
 
     // =========================================================================
     // 1. ระบบ Login และตรวจสอบสิทธิ์ Admin จากตาราง profiles
@@ -858,11 +862,45 @@
         errEl.style.display = 'none';
     }
 
+    // รีเซ็ตหน้าจอกลับไปหน้าล็อกอิน (แยกออกจาก logout() เพื่อไม่ให้เรียก signOut วนซ้ำ)
+    function resetToLoginScreen(errorMsg = '') {
+        fetchRequestId++;
+        currentAdmin = null;
+        isLoadingData = false;
+        books = [];
+        cancelEdit();
+
+        document.getElementById('tbodySaved').innerHTML = '';
+        document.getElementById('tbodyBookList').innerHTML = '';
+        document.getElementById('tbodyComp').innerHTML = '';
+        document.getElementById('pageInfo').innerText = '';
+        document.getElementById('pageBtns').innerHTML = '';
+        document.getElementById('pageInfo2').innerText = '';
+        document.getElementById('pageBtns2').innerHTML = '';
+        document.getElementById('pageInfo3').innerText = '';
+        document.getElementById('pageBtns3').innerHTML = '';
+
+        document.getElementById('emailInput').value = '';
+        document.getElementById('passInput').value = '';
+
+        if (errorMsg) {
+            showLoginError(errorMsg);
+        } else {
+            hideLoginError();
+        }
+
+        document.getElementById('authCheckingMsg').classList.add('hidden');
+        document.getElementById('loginForm').classList.remove('hidden');
+        document.getElementById('mainApp').classList.add('hidden');
+        document.getElementById('loginModal').style.display = 'flex';
+        document.getElementById('emailInput').focus();
+    }
+
     // ตรวจสอบสิทธิ์จากตาราง public.profiles (ต้องมี role เป็น admin/super_admin และ isActive = true)
     async function verifyAdminProfile(user) {
-        if (!user || !user.email || !user.email.toLowerCase().endsWith('@kmitl.ac.th')) {
+        if (!user || !user.email || !user.email.toLowerCase().endsWith(ALLOWED_EMAIL_DOMAIN)) {
             await supabaseClient.auth.signOut();
-            throw new Error('❌ อนุญาตเฉพาะบัญชี @kmitl.ac.th เท่านั้น');
+            throw new Error(`❌ อนุญาตเฉพาะบัญชี ${ALLOWED_EMAIL_DOMAIN} เท่านั้น`);
         }
 
         const { data: profile, error } = await supabaseClient
@@ -904,6 +942,15 @@
         await fetchBooksFromDB();
     }
 
+    // ติดตามสถานะ Session อัตโนมัติ (กลับหน้าล็อกอินเองเมื่อ session หมดอายุหรือออกจากระบบ)
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT' || (!session && currentAdmin)) {
+            if (currentAdmin) {
+                resetToLoginScreen();
+            }
+        }
+    });
+
     // ตรวจสอบ Session ค้างเมื่อโหลดหน้าเว็บ
     async function initAuthSession() {
         const checkingMsg = document.getElementById('authCheckingMsg');
@@ -925,6 +972,7 @@
 
         checkingMsg.classList.add('hidden');
         loginForm.classList.remove('hidden');
+        document.getElementById('emailInput').focus();
     }
 
     // ฟังก์ชันเข้าสู่ระบบเมื่อกดปุ่ม Login
@@ -936,8 +984,8 @@
         const password = document.getElementById('passInput').value;
         const submitBtn = document.getElementById('loginSubmitBtn');
 
-        if (!email.endsWith('@kmitl.ac.th')) {
-            showLoginError('❌ อนุญาตเฉพาะบัญชี @kmitl.ac.th เท่านั้น');
+        if (!email.endsWith(ALLOWED_EMAIL_DOMAIN)) {
+            showLoginError(`❌ อนุญาตเฉพาะบัญชี ${ALLOWED_EMAIL_DOMAIN} เท่านั้น`);
             return;
         }
 
@@ -966,29 +1014,30 @@
 
     // ออกจากระบบ
     async function logout() {
-        await supabaseClient.auth.signOut();
-        currentAdmin = null;
-        books = [];
-        cancelEdit();
-        document.getElementById('emailInput').value = '';
-        document.getElementById('passInput').value = '';
-        hideLoginError();
-        document.getElementById('authCheckingMsg').classList.add('hidden');
-        document.getElementById('loginForm').classList.remove('hidden');
-        document.getElementById('mainApp').classList.add('hidden');
-        document.getElementById('loginModal').style.display = 'flex';
+        resetToLoginScreen();
+        try {
+            await supabaseClient.auth.signOut();
+        } catch (err) {
+            console.warn('Sign out notice:', err);
+        }
     }
 
-    // ตรวจสอบความถูกต้องของ Session ก่อนทำรายการเปลี่ยนแปลงข้อมูล (Write Operations)
+    // ตรวจสอบความถูกต้องของ Session กับเซิร์ฟเวอร์จริง (getUser) ก่อนทำรายการเปลี่ยนแปลงข้อมูล
     async function ensureActiveAdminSession() {
         if (!currentAdmin) return false;
-        const { data: { session }, error } = await supabaseClient.auth.getSession();
-        if (error || !session || !session.user) {
-            alert('⚠️ เซสชันการเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+        try {
+            const { data: { user }, error } = await supabaseClient.auth.getUser();
+            if (error || !user || user.id !== currentAdmin.id) {
+                alert('⚠️ เซสชันการเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+                await logout();
+                return false;
+            }
+            return true;
+        } catch (err) {
+            alert('⚠️ ไม่สามารถตรวจสอบสิทธิ์กับเซิร์ฟเวอร์ได้ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
             await logout();
             return false;
         }
-        return true;
     }
 
     // =========================================================================
@@ -1007,6 +1056,7 @@
     // ดึงข้อมูลทั้งหมดจาก Supabase ตาราง book_compensations (รองรับมากกว่า 1,000 แถว)
     async function fetchBooksFromDB(showToast = false) {
         if (!currentAdmin) return;
+        const reqId = ++fetchRequestId;
         isLoadingData = true;
         renderLoadingState();
 
@@ -1022,6 +1072,9 @@
                     .order('id', { ascending: true })
                     .range(from, from + batchSize - 1);
 
+                // ป้องกันข้อมูลเก่ากลับมาแสดงหากออกจากระบบหรือมีคำขอใหม่ระหว่างกำลังโหลด
+                if (reqId !== fetchRequestId || !currentAdmin) return;
+
                 if (error) throw error;
 
                 if (data && data.length > 0) {
@@ -1034,6 +1087,8 @@
                 from += batchSize;
             }
 
+            if (reqId !== fetchRequestId || !currentAdmin) return;
+
             // แปลงชนิดข้อมูล numeric ให้เป็น Number เพื่อความแม่นยำในการคำนวณ
             books = allRows.map(row => ({
                 ...row,
@@ -1041,7 +1096,7 @@
                 price: Number(row.price) || 0,
                 total: row.total !== null && row.total !== undefined
                     ? Number(row.total)
-                    : (Number(row.qty) || 0) * (Number(row.price) || 0)
+                    : roundMoney((Number(row.qty) || 0) * (Number(row.price) || 0))
             }));
 
             isLoadingData = false;
@@ -1051,6 +1106,7 @@
                 alert(`ซิงก์ข้อมูลล่าสุดสำเร็จ (ทั้งหมด ${books.length} รายการ)`);
             }
         } catch (err) {
+            if (reqId !== fetchRequestId || !currentAdmin) return;
             isLoadingData = false;
             console.error('Error fetching books:', err);
             alert('❌ ไม่สามารถดึงข้อมูลจากฐานข้อมูลได้: ' + err.message);
@@ -1102,21 +1158,49 @@
             document.getElementById(`tab${i}`).classList.toggle('active', num === i);
             document.getElementById(`view${i}`).classList.toggle('hidden', num !== i);
         });
-        renderAll();
+        if (num === 1) renderSavedTable();
+        else if (num === 2) renderBookListTable();
+        else if (num === 3) renderCompTable();
     }
 
     function calcForm() {
         const q = parseFloat(document.getElementById('qty').value) || 0;
         const p = parseFloat(document.getElementById('price').value) || 0;
-        document.getElementById('totalDisplay').value = formatNum(q * p);
+        document.getElementById('totalDisplay').value = formatNum(roundMoney(q * p));
     }
 
     async function saveBook(e) {
         e.preventDefault();
         if (!(await ensureActiveAdminSession())) return;
 
-        const q = parseInt(document.getElementById('qty').value, 10) || 0;
-        const p = parseFloat(document.getElementById('price').value) || 0;
+        const titleVal = document.getElementById('title').value.trim();
+        const authorVal = document.getElementById('author').value.trim();
+        const rawQty = document.getElementById('qty').value.trim();
+        const q = parseInt(rawQty, 10);
+        const rawPrice = document.getElementById('price').value.trim();
+        const p = parseFloat(rawPrice);
+
+        if (!titleVal) {
+            alert('❌ กรุณากรอกรายการหนังสือ/ตำราเรียน');
+            document.getElementById('title').focus();
+            return;
+        }
+        if (!authorVal) {
+            alert('❌ กรุณากรอกชื่อผู้แต่ง');
+            document.getElementById('author').focus();
+            return;
+        }
+        if (rawQty === '' || isNaN(q) || q < 1) {
+            alert('❌ กรุณากรอกจำนวน (เล่ม) อย่างน้อย 1 เล่ม');
+            document.getElementById('qty').focus();
+            return;
+        }
+        if (rawPrice === '' || isNaN(p) || p < 0) {
+            alert('❌ กรุณากรอกราคาต่อเล่มให้ถูกต้อง (ต้องไม่ติดลบ)');
+            document.getElementById('price').focus();
+            return;
+        }
+
         const editIdVal = document.getElementById('editId').value;
         const submitBtn = document.getElementById('submitBtn');
 
@@ -1134,8 +1218,8 @@
 
         // หมายเหตุ: ไม่ส่งคอลัมน์ total เพราะใน PostgreSQL กำหนดเป็น GENERATED ALWAYS AS (qty * price)
         const payload = {
-            title: document.getElementById('title').value.trim(),
-            author: document.getElementById('author').value.trim(),
+            title: titleVal,
+            author: authorVal,
             qty: q,
             price: p,
             status: document.getElementById('status').value,
@@ -1232,11 +1316,14 @@
         document.getElementById('cancelEditBtn').classList.add('hidden');
     }
 
-    async function delBook(id) {
-        if (!(await ensureActiveAdminSession())) return;
-        if (!confirm('ยืนยันการลบรายการนี้ออกจากฐานข้อมูลอย่างถาวร?')) return;
+    async function delBook(id, btnEl) {
+        if (btnEl && btnEl.disabled) return;
+        if (btnEl) btnEl.disabled = true;
 
         try {
+            if (!(await ensureActiveAdminSession())) return;
+            if (!confirm('ยืนยันการลบรายการนี้ออกจากฐานข้อมูลอย่างถาวร?')) return;
+
             const { error } = await supabaseClient
                 .from('book_compensations')
                 .delete()
@@ -1258,6 +1345,8 @@
         } catch (err) {
             console.error('Error deleting book:', err);
             alert('❌ ลบข้อมูลไม่สำเร็จ: ' + err.message);
+        } finally {
+            if (btnEl) btnEl.disabled = false;
         }
     }
 
@@ -1268,14 +1357,15 @@
 
     function goToPage2(page) {
         currentPage2 = page;
-        renderAll();
+        renderBookListTable();
     }
 
     function goToPage3(page) {
         currentPage3 = page;
-        renderAll();
+        renderCompTable();
     }
 
+    // ฟังก์ชันแบ่งหน้าตัวเดียวกันทั้ง 3 ตาราง พร้อมย่อปุ่มเลขหน้าแบบ 1 ... 4 5 6 ... 50
     function buildPaginationUI(infoEl, btnsEl, itemsList, currPage, perPage, fnName) {
         const totalItems = itemsList.length;
         if (totalItems === 0) {
@@ -1288,10 +1378,34 @@
         const endIdx = Math.min(startIdx + perPage, totalItems);
         infoEl.innerText = `แสดงลำดับที่ ${itemsList[startIdx].seqNo} ถึง ${itemsList[endIdx - 1].seqNo} (จากทั้งหมด ${totalItems} รายการ | หน้า ${currPage}/${totalPages})`;
 
-        let btnsHtml = `<button type="button" class="page-btn" onclick="${fnName}(${currPage - 1})" ${currPage === 1 ? 'disabled' : ''}>« ก่อนหน้า</button>`;
-        for (let p = 1; p <= totalPages; p++) {
-            btnsHtml += `<button type="button" class="page-btn ${p === currPage ? 'active' : ''}" onclick="${fnName}(${p})">${p}</button>`;
+        const pageSet = new Set([1, totalPages]);
+        for (let p = currPage - 1; p <= currPage + 1; p++) {
+            if (p >= 1 && p <= totalPages) pageSet.add(p);
         }
+        const sortedPages = Array.from(pageSet).sort((a, b) => a - b);
+
+        const displayItems = [];
+        for (let i = 0; i < sortedPages.length; i++) {
+            const p = sortedPages[i];
+            if (i > 0) {
+                const prev = sortedPages[i - 1];
+                if (p - prev === 2) {
+                    displayItems.push(prev + 1);
+                } else if (p - prev > 2) {
+                    displayItems.push('...');
+                }
+            }
+            displayItems.push(p);
+        }
+
+        let btnsHtml = `<button type="button" class="page-btn" onclick="${fnName}(${currPage - 1})" ${currPage === 1 ? 'disabled' : ''}>« ก่อนหน้า</button>`;
+        displayItems.forEach((item) => {
+            if (item === '...') {
+                btnsHtml += `<span class="page-ellipsis">...</span>`;
+            } else {
+                btnsHtml += `<button type="button" class="page-btn ${item === currPage ? 'active' : ''}" onclick="${fnName}(${item})">${item}</button>`;
+            }
+        });
         btnsHtml += `<button type="button" class="page-btn" onclick="${fnName}(${currPage + 1})" ${currPage === totalPages ? 'disabled' : ''}>ถัดไป »</button>`;
         btnsEl.innerHTML = btnsHtml;
     }
@@ -1306,7 +1420,8 @@
         }
         currentPage2 = 1;
         currentPage3 = 1;
-        renderAll();
+        renderBookListTable();
+        renderCompTable();
     }
 
     function clearDates() {
@@ -1316,7 +1431,8 @@
         document.getElementById('endDate2').value = '';
         currentPage2 = 1;
         currentPage3 = 1;
-        renderAll();
+        renderBookListTable();
+        renderCompTable();
     }
 
     function getFilteredBooks() {
@@ -1325,11 +1441,30 @@
         return books
             .map((b, idx) => ({ ...b, seqNo: idx + 1 }))
             .filter(b => {
-                if (s && b.transferDate < s) return false;
-                if (e && b.transferDate > e) return false;
+                if (s || e) {
+                    if (!b.transferDate) return false;
+                    if (s && b.transferDate < s) return false;
+                    if (e && b.transferDate > e) return false;
+                }
                 return true;
             })
             .reverse();
+    }
+
+    // ดึงรายการที่กรองแล้วสำหรับพิมพ์เอกสาร (เรียงจากเก่าไปใหม่)
+    function getFilteredBooksForPrint() {
+        const list = getFilteredBooks();
+        list.sort((a, b) => {
+            const da = a.transferDate || '';
+            const db = b.transferDate || '';
+            if (da !== db) {
+                if (!da) return 1;
+                if (!db) return -1;
+                return da.localeCompare(db);
+            }
+            return a.id - b.id;
+        });
+        return list;
     }
 
     // ฟังก์ชันสร้างตารางส่วนที่ 2 (เรียงลำดับจากมากไปหาน้อย + หน้าละ 30 รายการ + คอลัมน์จัดการ แก้ไข/ลบ)
@@ -1338,7 +1473,6 @@
         const tbodySaved = document.getElementById('tbodySaved');
         const pageInfo = document.getElementById('pageInfo');
         const pageBtns = document.getElementById('pageBtns');
-        tbodySaved.innerHTML = '';
 
         const totalItems = books.length;
         if (totalItems === 0) {
@@ -1360,6 +1494,7 @@
         const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
         const pageItems = descList.slice(startIdx, endIdx);
 
+        let rowsHtml = '';
         pageItems.forEach((b) => {
             const safeReceiptUrl = sanitizeUrl(b.receiptLink);
             const safeSlipUrl = sanitizeUrl(b.slipLink);
@@ -1376,17 +1511,17 @@
             const actionCell = `
                 <div class="action-group">
                     <button type="button" class="svg-btn svg-edit" title="แก้ไขรายการ" onclick="editBook(${Number(b.id)})">${SVG_EDIT_ICON}</button>
-                    <button type="button" class="svg-btn svg-del" title="ลบรายการ" onclick="delBook(${Number(b.id)})">${SVG_DEL_ICON}</button>
+                    <button type="button" class="svg-btn svg-del" title="ลบรายการ" onclick="delBook(${Number(b.id)}, this)">${SVG_DEL_ICON}</button>
                 </div>
             `;
 
-            tbodySaved.innerHTML += `
+            rowsHtml += `
                 <tr>
                     <td class="text-center">${b.seqNo}</td>
                     <td>${escapeHtml(b.title)}</td>
                     <td class="text-center mobile-hide-col"><span class="badge ${b.status === 'Paid' ? 'paid' : 'pending'}">${safeStatus}</span></td>
                     <td class="text-center mobile-hide-col">${escapeHtml(b.receiptNo || '-')}</td>
-                    <td class="text-center mobile-hide-col">${formatThaiDate(b.transferDate)}</td>
+                    <td class="text-center mobile-hide-col">${escapeHtml(formatThaiDate(b.transferDate))}</td>
                     <td class="text-center">${receiptCell}</td>
                     <td class="text-center">${slipCell}</td>
                     <td class="text-center">${actionCell}</td>
@@ -1394,31 +1529,17 @@
             `;
         });
 
-        pageInfo.innerText = `แสดงลำดับที่ ${descList[startIdx].seqNo} ถึง ${descList[endIdx - 1].seqNo} (จากทั้งหมด ${totalItems} รายการ | หน้า ${currentPage}/${totalPages})`;
-
-        let btnsHtml = `<button type="button" class="page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>« ก่อนหน้า</button>`;
-        for (let p = 1; p <= totalPages; p++) {
-            btnsHtml += `<button type="button" class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goToPage(${p})">${p}</button>`;
-        }
-        btnsHtml += `<button type="button" class="page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>ถัดไป »</button>`;
-        pageBtns.innerHTML = btnsHtml;
+        tbodySaved.innerHTML = rowsHtml;
+        buildPaginationUI(pageInfo, pageBtns, descList, currentPage, rowsPerPage, 'goToPage');
     }
 
-    function renderAll() {
+    // Render ตารางหน้า 2: รายการหนังสือ/ตำราเรียน
+    function renderBookListTable() {
         if (isLoadingData) return;
-        renderSavedTable();
-
         const filtered = getFilteredBooks();
-        const pct = parseFloat(document.getElementById('percentInput').value) || 30;
-        document.getElementById('pctLabel').innerText = pct;
-
-        // ---------------------------------------------------------------------
-        // 2. Render หน้ารายการหนังสือ (หน้าละ 30 รายการ + ขึ้นหน้าใหม่, ซ่อนแถวรวมบนหน้าจอ)
-        // ---------------------------------------------------------------------
         const tbodyBookList = document.getElementById('tbodyBookList');
         const pageInfo2 = document.getElementById('pageInfo2');
         const pageBtns2 = document.getElementById('pageBtns2');
-        tbodyBookList.innerHTML = '';
 
         if (filtered.length > 0) {
             const totalPages2 = Math.ceil(filtered.length / rowsPerPage2);
@@ -1429,33 +1550,39 @@
             const end2 = Math.min(start2 + rowsPerPage2, filtered.length);
             const pageItems2 = filtered.slice(start2, end2);
 
+            let rowsHtml = '';
             pageItems2.forEach((b) => {
-                tbodyBookList.innerHTML += `
+                rowsHtml += `
                     <tr>
                         <td class="text-center">${b.seqNo}</td>
                         <td>${escapeHtml(b.title)}</td>
                         <td class="mobile-hide-col">${escapeHtml(b.author)}</td>
                         <td class="text-center"><span class="badge ${b.status === 'Paid' ? 'paid' : 'pending'}">${escapeHtml(b.status)}</span></td>
                         <td class="text-center mobile-hide-col">${escapeHtml(b.receiptNo || '-')}</td>
-                        <td class="text-center mobile-hide-col">${formatThaiDate(b.transferDate)}</td>
+                        <td class="text-center mobile-hide-col">${escapeHtml(formatThaiDate(b.transferDate))}</td>
                         <td class="text-center col-bold">${formatNum(b.total)}</td>
                     </tr>
                 `;
             });
+            tbodyBookList.innerHTML = rowsHtml;
             buildPaginationUI(pageInfo2, pageBtns2, filtered, currentPage2, rowsPerPage2, 'goToPage2');
         } else {
             tbodyBookList.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
             pageInfo2.innerText = '';
             pageBtns2.innerHTML = '';
         }
+    }
 
-        // ---------------------------------------------------------------------
-        // 3. Render หน้าคิดค่าตอบแทน 30% (หน้าละ 30 รายการ + ขึ้นหน้าใหม่, ซ่อนแถวรวมบนหน้าจอ)
-        // ---------------------------------------------------------------------
+    // Render ตารางหน้า 3: คิดค่าตอบแทน
+    function renderCompTable() {
+        if (isLoadingData) return;
+        const filtered = getFilteredBooks();
+        const pct = getCompPercent();
+        document.getElementById('pctLabel').innerText = pct;
+
         const tbodyComp = document.getElementById('tbodyComp');
         const pageInfo3 = document.getElementById('pageInfo3');
         const pageBtns3 = document.getElementById('pageBtns3');
-        tbodyComp.innerHTML = '';
 
         if (filtered.length > 0) {
             const totalPages3 = Math.ceil(filtered.length / rowsPerPage3);
@@ -1466,9 +1593,10 @@
             const end3 = Math.min(start3 + rowsPerPage3, filtered.length);
             const pageItems3 = filtered.slice(start3, end3);
 
+            let rowsHtml = '';
             pageItems3.forEach((b) => {
-                const comp = b.total * (pct / 100);
-                tbodyComp.innerHTML += `
+                const comp = roundMoney(b.total * (pct / 100));
+                rowsHtml += `
                     <tr>
                         <td class="text-center">${b.seqNo}</td>
                         <td>${escapeHtml(b.title)}</td>
@@ -1480,6 +1608,7 @@
                     </tr>
                 `;
             });
+            tbodyComp.innerHTML = rowsHtml;
             buildPaginationUI(pageInfo3, pageBtns3, filtered, currentPage3, rowsPerPage3, 'goToPage3');
         } else {
             tbodyComp.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
@@ -1488,9 +1617,44 @@
         }
     }
 
+    function renderAll() {
+        if (isLoadingData) return;
+        renderSavedTable();
+        renderBookListTable();
+        renderCompTable();
+    }
+
     // =========================================================================
     // 4. ฟังก์ชันจัดการตัวเลข วันที่ ความปลอดภัยข้อความ/URL และ BahtText
     // =========================================================================
+    function roundMoney(num) {
+        const val = Number(num);
+        if (!isFinite(val)) return 0;
+        const rounded = Math.round((val * 100) + (val >= 0 ? 1e-9 : -1e-9)) / 100;
+        return rounded === 0 ? 0 : rounded;
+    }
+
+    function getCompPercent() {
+        const inputEl = document.getElementById('percentInput');
+        const raw = inputEl ? inputEl.value.trim() : '';
+        if (raw === '') return 30;
+        const parsed = parseFloat(raw);
+        if (isNaN(parsed)) return 30;
+        return Math.min(100, Math.max(0, parsed));
+    }
+
+    function clampPercentInput() {
+        const inputEl = document.getElementById('percentInput');
+        if (!inputEl) return;
+        const raw = inputEl.value.trim();
+        if (raw === '') {
+            inputEl.value = 30;
+        } else {
+            inputEl.value = getCompPercent();
+        }
+        renderCompTable();
+    }
+
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -1516,27 +1680,35 @@
     }
 
     function splitBahtSatang(num) {
-        const parts = num.toFixed(2).split('.');
+        const parts = roundMoney(num).toFixed(2).split('.');
         const baht = parseInt(parts[0], 10).toLocaleString('en-US');
         const satang = parts[1] === '00' ? '-' : parts[1];
         return { baht, satang };
     }
 
     function formatNum(num) {
-        return num.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        return roundMoney(num).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     }
 
     function formatThaiDate(dateStr) {
-        if (!dateStr) return '-';
-        const [y, m, d] = dateStr.split('-');
-        return `${d}/${m}/${parseInt(y, 10) + 543}`;
+        if (!dateStr || typeof dateStr !== 'string') return '-';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return '-';
+        const y = parseInt(parts[0], 10);
+        if (isNaN(y)) return '-';
+        return `${parts[2]}/${parts[1]}/${y + 543}`;
     }
 
     function formatThaiLongDate(dateStr) {
-        if (!dateStr) return '';
+        if (!dateStr || typeof dateStr !== 'string') return '';
         const months = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
-        const [y, m, d] = dateStr.split('-');
-        return `${parseInt(d, 10)} ${months[parseInt(m, 10)-1]} ${parseInt(y, 10) + 543}`;
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return '';
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        if (isNaN(y) || isNaN(m) || isNaN(d) || !months[m - 1]) return '';
+        return `${d} ${months[m - 1]} ${y + 543}`;
     }
 
     function getDateRangeHeader() {
@@ -1549,17 +1721,25 @@
     }
 
     function thaiBahtText(amount) {
-        if (isNaN(amount) || amount === 0) return "ศูนย์บาทถ้วน";
+        const rounded = roundMoney(amount);
+        if (!isFinite(rounded) || rounded === 0) return "ศูนย์บาทถ้วน";
+
         const numText = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
-        const unitText = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
-        const parts = amount.toFixed(2).split(".");
-        let baht = parts[0], satang = parts[1], result = "";
+        const unitText = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน"];
+        const isNegative = rounded < 0;
+        const parts = Math.abs(rounded).toFixed(2).split(".");
+        const baht = parts[0];
+        const satang = parts[1];
+        let result = isNegative ? "ลบ" : "";
 
         function convertGroup(str) {
-            let res = "", len = str.length;
+            const cleaned = str.replace(/^0+/, '');
+            if (!cleaned) return '';
+            let res = '';
+            const len = cleaned.length;
             for (let i = 0; i < len; i++) {
-                let digit = parseInt(str[i], 10);
-                let pos = len - i - 1;
+                const digit = parseInt(cleaned[i], 10);
+                const pos = len - i - 1;
                 if (digit !== 0) {
                     if (pos === 1 && digit === 1) res += "สิบ";
                     else if (pos === 1 && digit === 2) res += "ยี่สิบ";
@@ -1569,39 +1749,77 @@
             }
             return res;
         }
-        if (parseInt(baht, 10) > 0) {
-            if (baht.length > 6) {
-                let millions = baht.slice(0, baht.length - 6);
-                let rest = baht.slice(baht.length - 6);
-                result += convertGroup(millions) + "ล้าน" + convertGroup(rest) + "บาท";
-            } else {
-                result += convertGroup(baht) + "บาท";
+
+        function convertBahtInt(str) {
+            const cleaned = str.replace(/^0+/, '');
+            if (!cleaned) return '';
+            if (cleaned.length > 6) {
+                const high = cleaned.slice(0, cleaned.length - 6);
+                const low = cleaned.slice(cleaned.length - 6);
+                return convertBahtInt(high) + "ล้าน" + convertGroup(low);
             }
+            return convertGroup(cleaned);
         }
-        if (parseInt(satang, 10) === 0) result += "ถ้วน";
-        else result += convertGroup(satang) + "สตางค์";
+
+        const bahtInt = convertBahtInt(baht);
+        const satangInt = parseInt(satang, 10);
+
+        if (bahtInt) {
+            result += bahtInt + "บาท";
+        }
+        if (satangInt === 0) {
+            result += "ถ้วน";
+        } else {
+            result += convertGroup(satang) + "สตางค์";
+        }
         return result;
     }
+
+    // สคริปต์รอฟอนต์ Sarabun โหลดเสร็จก่อนสั่งพิมพ์ (พร้อมตัวกันค้าง)
+    const PRINT_TRIGGER_SCRIPT = `
+        <script>
+            window.onload = function() {
+                var printed = false;
+                function doPrint() {
+                    if (printed) return;
+                    printed = true;
+                    window.print();
+                }
+                if (document.fonts && document.fonts.ready) {
+                    var fallbackTimer = setTimeout(doPrint, 2500);
+                    document.fonts.ready.then(function() {
+                        clearTimeout(fallbackTimer);
+                        doPrint();
+                    }, function() {
+                        clearTimeout(fallbackTimer);
+                        doPrint();
+                    });
+                } else {
+                    doPrint();
+                }
+            };
+        <\/script>`;
 
     // =========================================================================
     // 5. พิมพ์ไฟล์ 02: คิดค่าตอบแทน (A4 แนวนอน - เต็มหน้ากระดาษก่อนขึ้นหน้าใหม่ + แสดงยอดรวม)
     // =========================================================================
     function printDoc02() {
-        const list = getFilteredBooks();
+        const list = getFilteredBooksForPrint();
         if (list.length === 0) return alert('ไม่มีข้อมูลในช่วงวันที่ที่เลือก');
 
-        const pct = parseFloat(document.getElementById('percentInput').value) || 30;
+        const pct = getCompPercent();
         const dateHeader = getDateRangeHeader();
 
         let rowsHtml = '';
         let sumAllTotal = 0, sumAllComp = 0;
 
         list.forEach((item, idx) => {
-            const comp = item.total * (pct / 100);
-            sumAllTotal += item.total;
-            sumAllComp += comp;
+            const rowTotal = roundMoney(item.total);
+            const comp = roundMoney(rowTotal * (pct / 100));
+            sumAllTotal = roundMoney(sumAllTotal + rowTotal);
+            sumAllComp = roundMoney(sumAllComp + comp);
             const pVal = splitBahtSatang(item.price);
-            const tVal = splitBahtSatang(item.total);
+            const tVal = splitBahtSatang(rowTotal);
             const cVal = splitBahtSatang(comp);
 
             rowsHtml += `
@@ -1710,7 +1928,7 @@
             <div class="footer-sum">
                 รวมยอดคิดค่าตอบแทน ${formatNum(sumAllComp)} บาท (${thaiBahtText(sumAllComp)})
             </div>
-            <script>window.onload = function() { window.print(); }<\/script>
+            ${PRINT_TRIGGER_SCRIPT}
         </body>
         </html>`;
 
@@ -1721,7 +1939,7 @@
     // 6. พิมพ์ไฟล์ 03: รายการหนังสือ (A4 แนวตั้ง - เต็มหน้ากระดาษก่อนขึ้นหน้าใหม่ + แสดงยอดรวม)
     // =========================================================================
     function printDoc03() {
-        const list = getFilteredBooks();
+        const list = getFilteredBooksForPrint();
         if (list.length === 0) return alert('ไม่มีข้อมูลในช่วงวันที่ที่เลือก');
 
         const dateHeader = getDateRangeHeader();
@@ -1729,15 +1947,16 @@
         let sumTotal = 0;
 
         list.forEach((item, idx) => {
-            sumTotal += item.total;
+            const rowTotal = roundMoney(item.total);
+            sumTotal = roundMoney(sumTotal + rowTotal);
             rowsHtml += `
                 <tr>
                     <td class="center">${idx + 1}</td>
                     <td>${escapeHtml(item.title)}</td>
                     <td class="center">${escapeHtml(item.status)}</td>
                     <td class="center">${escapeHtml(item.receiptNo || '-')}</td>
-                    <td class="center">${formatThaiDate(item.transferDate)}</td>
-                    <td class="center">${formatNum(item.total)}</td>
+                    <td class="center">${escapeHtml(formatThaiDate(item.transferDate))}</td>
+                    <td class="center">${formatNum(rowTotal)}</td>
                 </tr>
             `;
         });
@@ -1810,7 +2029,7 @@
                     </tr>
                 </tbody>
             </table>
-            <script>window.onload = function() { window.print(); }<\/script>
+            ${PRINT_TRIGGER_SCRIPT}
         </body>
         </html>`;
 
