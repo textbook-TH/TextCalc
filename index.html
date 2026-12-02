@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co wss://iaqtzbkjpbwrwwgabnzy.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vz/uyTVb9COK0V3+NqcfOko4Be2ULVoC7PuV4QjsfDY=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>TextCalc - ระบบจัดเก็บรายการหนังสือและคิดค่าตอบแทน</title>
     <link rel="icon" type="image/png" href="logo.png">
+    <link rel="preconnect" href="https://iaqtzbkjpbwrwwgabnzy.supabase.co">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- โหลด Supabase JS SDK v2 (ล็อกเวอร์ชัน) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
@@ -216,7 +219,7 @@
                 height: 0;
             }
 
-            /* 1. ภาพ A: ซ่อน "✅ textbook (textbook@kmitl.ac.th) ADMIN" เฉพาะ Tablet แนวตั้ง */
+            /* 1. ภาพ A: ซ่อนข้อมูลผู้ใช้และสิทธิ์ (roleLabel) เฉพาะ Tablet แนวตั้ง */
             #roleLabel {
                 display: none !important;
             }
@@ -335,7 +338,7 @@
                 text-overflow: ellipsis;
             }
 
-            /* ซ่อนข้อมูล "✅ textbook (textbook@kmitl.ac.th)" ในมือถือเท่านั้น */
+            /* ซ่อนข้อมูลผู้ใช้และสิทธิ์ (roleLabel) ในมือถือเท่านั้น */
             #roleLabel {
                 display: none !important;
             }
@@ -540,7 +543,7 @@
     <div class="modal-box">
         <div class="modal-header">
             <div class="modal-logo-icon" title="TextCalc">
-                <img src="logo.png" alt="TextCalc Logo" onerror="this.style.display='none'">
+                <img src="logo.png" alt="TextCalc Logo" class="js-logo">
             </div>
             <h3>TextCalc</h3>
             <p>ระบบจัดเก็บรายการหนังสือและคิดค่าตอบแทน</p>
@@ -548,14 +551,15 @@
         <div id="authCheckingMsg" style="text-align:center; padding: 20px 0; color:#475569; font-weight:600;">
             ⏳ กำลังตรวจสอบสิทธิ์การเข้าใช้งาน...
         </div>
-        <form id="loginForm" class="hidden" onsubmit="doLogin(event)">
+        <noscript><div class="err-box" style="display:block;">กรุณาเปิดใช้งาน JavaScript เพื่อเข้าใช้งานระบบ</div></noscript>
+        <form id="loginForm" class="hidden">
             <div class="form-group" style="margin-bottom: 14px;">
-                <label>อีเมลสถาบัน (@kmitl.ac.th)</label>
-                <input type="email" id="emailInput" required placeholder="user@kmitl.ac.th" autofocus>
+                <label for="emailInput">อีเมลสถาบัน</label>
+                <input type="email" id="emailInput" required placeholder="กรอกอีเมลสถาบัน" autocomplete="username" maxlength="254">
             </div>
             <div class="form-group" style="margin-bottom: 16px;">
-                <label>รหัสผ่าน</label>
-                <input type="password" id="passInput" required placeholder="กรอกรหัสผ่าน">
+                <label for="passInput">รหัสผ่าน</label>
+                <input type="password" id="passInput" required placeholder="กรอกรหัสผ่าน" autocomplete="current-password">
             </div>
             <div id="loginErr" class="err-box"></div>
             <button type="submit" id="loginSubmitBtn" class="btn btn-login">🔐 เข้าสู่ระบบ</button>
@@ -573,7 +577,7 @@
         <div class="topbar-inner">
             <div class="brand-wrap">
                 <div class="brand-logo-box" title="TextCalc">
-                    <img src="logo.png" alt="TextCalc Logo" onerror="this.style.display='none'">
+                    <img src="logo.png" alt="TextCalc Logo" class="js-logo">
                 </div>
                 <div class="brand-text">
                     <span class="brand-title">TextCalc</span>
@@ -582,7 +586,7 @@
             </div>
             <div class="auth-box">
                 <span id="roleLabel"></span>
-                <button id="logoutBtn" class="btn btn-logout" onclick="logout()" title="ออกจากระบบ">
+                <button type="button" id="logoutBtn" class="btn btn-logout" title="ออกจากระบบ">
                     <span class="desktop-only">ออกจากระบบ</span>
                     <span class="mobile-only" aria-label="ออกจากระบบ">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -599,16 +603,16 @@
     <div class="container">
 
         <!-- แถบเมนู 3 หน้าหลัก -->
-        <div class="tabs">
-            <button class="tab-btn active" id="tab1" onclick="switchTab(1)">
+        <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" id="tab1" role="tab" aria-selected="true" aria-controls="view1">
                 <span class="desktop-only">📝 กรอกข้อมูลรายการ</span>
                 <span class="mobile-only">📝 กรอกข้อมูล</span>
             </button>
-            <button class="tab-btn" id="tab2" onclick="switchTab(2)">
+            <button type="button" class="tab-btn" id="tab2" role="tab" aria-selected="false" aria-controls="view2">
                 <span class="desktop-only">📋 สรุปรายการหนังสือ/ตำราเรียน</span>
                 <span class="mobile-only">📋 รายการหนังสือ</span>
             </button>
-            <button class="tab-btn" id="tab3" onclick="switchTab(3)">
+            <button type="button" class="tab-btn" id="tab3" role="tab" aria-selected="false" aria-controls="view3">
                 <span class="desktop-only">💰 สรุปค่าตอบแทนอาจารย์</span>
                 <span class="mobile-only">💰 ค่าตอบแทน</span>
             </button>
@@ -617,46 +621,46 @@
         <!-- ===================================================================== -->
         <!-- หน้า 1: หน้าหลัก (ส่วน 1: กรอก/แก้ไขข้อมูล + ส่วน 2: รายการบันทึก & จัดการ) -->
         <!-- ===================================================================== -->
-        <div id="view1">
+        <div id="view1" role="tabpanel" aria-labelledby="tab1">
             <!-- ส่วนที่ 1: บันทึก/แก้ไขรายการหนังสือ/ตำราเรียน -->
             <div class="card" id="formCard">
                 <h2 id="formHeading">🗂️ ส่วนที่ 1: บันทึกรายการหนังสือ/ตำราเรียน</h2>
-                <form id="bookForm" onsubmit="saveBook(event)">
+                <form id="bookForm">
                     <input type="hidden" id="editId" value="">
                     <div class="form-grid">
                         <div class="form-group full-width">
-                            <label>รายการหนังสือ/ตำราเรียน *</label>
-                            <input type="text" id="title" required placeholder="พิมพ์รายชื่อหนังสือ/ตำราเรียน...">
+                            <label for="title">รายการหนังสือ/ตำราเรียน *</label>
+                            <input type="text" id="title" required maxlength="500" placeholder="พิมพ์รายชื่อหนังสือ/ตำราเรียน...">
                         </div>
                         <div class="form-group">
-                            <label>ชื่อผู้แต่ง *</label>
-                            <input type="text" id="author" required placeholder="พิมพ์ชื่อผู้แต่ง...">
+                            <label for="author">ชื่อผู้แต่ง *</label>
+                            <input type="text" id="author" required maxlength="255" placeholder="พิมพ์ชื่อผู้แต่ง...">
                         </div>
                         <div class="form-group">
-                            <label>จำนวน (เล่ม) *</label>
-                            <input type="number" id="qty" value="" min="1" placeholder="พิมพ์จำนวน..." oninput="calcForm()" required>
+                            <label for="qty">จำนวน (เล่ม) *</label>
+                            <input type="number" id="qty" value="" min="1" placeholder="พิมพ์จำนวน..." required>
                         </div>
                         <div class="form-group">
-                            <label>ราคาต่อเล่ม (บาท) *</label>
-                            <input type="number" id="price" step="0.01" min="0" value="0.00" oninput="calcForm()" required>
+                            <label for="price">ราคาต่อเล่ม (บาท) *</label>
+                            <input type="number" id="price" step="0.01" min="0" value="0.00" required>
                         </div>
                         <div class="form-group">
-                            <label>จำนวนเงินรวม *</label>
+                            <label for="totalDisplay">จำนวนเงินรวม *</label>
                             <input type="text" id="totalDisplay" readonly value="0.00">
                         </div>
                         <div class="form-group">
-                            <label>สถานะการโอนเงิน *</label>
+                            <label for="status">สถานะการโอนเงิน *</label>
                             <select id="status">
                                 <option value="Paid">Paid</option>
                                 <option value="Pending">Pending</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>เลขที่ใบเสร็จรับเงิน</label>
-                            <input type="text" id="receiptNo" placeholder="เช่น 8874/22">
+                            <label for="receiptNo">เลขที่ใบเสร็จรับเงิน</label>
+                            <input type="text" id="receiptNo" maxlength="100" placeholder="เช่น 8874/22">
                         </div>
                         <div class="form-group">
-                            <label>วันที่โอนเงิน *</label>
+                            <label for="transferDate">วันที่โอนเงิน *</label>
                             <input type="date" id="transferDate" required>
                         </div>
                     </div>
@@ -664,18 +668,18 @@
                     <!-- ช่องกรอกลิงก์ Google Drive: 1 ใบเสร็จรับเงิน และ 1 สลิปการโอนเงิน -->
                     <div class="form-grid" style="margin-top: 14px;">
                         <div class="form-group">
-                            <label>ลิงก์ "ใบเสร็จรับเงิน"</label>
-                            <input type="url" id="receiptLink" placeholder="https://drive.google.com/...">
+                            <label for="receiptLink">ลิงก์ "ใบเสร็จรับเงิน"</label>
+                            <input type="url" id="receiptLink" maxlength="2048" placeholder="https://drive.google.com/...">
                         </div>
                         <div class="form-group">
-                            <label>ลิงก์ "สลิปการโอนเงิน"</label>
-                            <input type="url" id="slipLink" placeholder="https://drive.google.com/...">
+                            <label for="slipLink">ลิงก์ "สลิปการโอนเงิน"</label>
+                            <input type="url" id="slipLink" maxlength="2048" placeholder="https://drive.google.com/...">
                         </div>
                     </div>
 
                     <div>
                         <button type="submit" id="submitBtn" class="btn btn-save">💾 บันทึกรายการหนังสือเข้าระบบ</button>
-                        <button type="button" id="cancelEditBtn" class="btn btn-cancel hidden" onclick="cancelEdit()">✖ ยกเลิกการแก้ไข</button>
+                        <button type="button" id="cancelEditBtn" class="btn btn-cancel hidden">✖ ยกเลิกการแก้ไข</button>
                     </div>
                 </form>
             </div>
@@ -684,7 +688,7 @@
             <div class="card">
                 <div class="card-header-flex">
                     <h2>🗂️ ส่วนที่ 2: รายการบันทึกข้อมูลและหลักฐาน</h2>
-                    <button type="button" class="btn-sm mobile-hide-btn" onclick="fetchBooksFromDB(true)">🔄 รีเฟรชข้อมูล</button>
+                    <button type="button" id="refreshBtn" class="btn-sm mobile-hide-btn">🔄 รีเฟรชข้อมูล</button>
                 </div>
                 <div class="table-wrap">
                     <table class="saved-table">
@@ -718,22 +722,22 @@
         <!-- ===================================================================== -->
         <!-- หน้า 2: หน้ารายการหนังสือ (แถบแยกสำหรับกรองปฏิทิน & พิมพ์ใบรายการ 03)      -->
         <!-- ===================================================================== -->
-        <div id="view2" class="hidden">
+        <div id="view2" class="hidden" role="tabpanel" aria-labelledby="tab2">
             <div class="card">
                 <h2>📋 รายการหนังสือ/ตำราเรียน</h2>
                 
                 <div class="filter-bar">
                     <div class="form-group">
-                        <label>ตั้งแต่วันที่</label>
-                        <input type="date" id="startDate1" onchange="syncDates(1)">
+                        <label for="startDate1">ตั้งแต่วันที่</label>
+                        <input type="date" id="startDate1">
                     </div>
                     <div class="form-group">
-                        <label>ถึงวันที่</label>
-                        <input type="date" id="endDate1" onchange="syncDates(1)">
+                        <label for="endDate1">ถึงวันที่</label>
+                        <input type="date" id="endDate1">
                     </div>
-                    <button type="button" class="btn-sm filter-balanced-btn" style="height: 36px;" onclick="clearDates()">แสดงทั้งหมด</button>
+                    <button type="button" class="btn-sm filter-balanced-btn js-clear-dates" style="height: 36px;">แสดงทั้งหมด</button>
                     <div class="filter-action-right">
-                        <button type="button" class="btn btn-p03 filter-balanced-btn" onclick="printDoc03()" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปรายการ</button>
+                        <button type="button" id="printDoc03Btn" class="btn btn-p03 filter-balanced-btn" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปรายการ</button>
                     </div>
                 </div>
 
@@ -768,26 +772,26 @@
         <!-- ===================================================================== -->
         <!-- หน้า 3: คิดค่าตอบแทน 30% (ดึงข้อมูล & พิมพ์ใบค่าตอบแทน 02)               -->
         <!-- ===================================================================== -->
-        <div id="view3" class="hidden">
+        <div id="view3" class="hidden" role="tabpanel" aria-labelledby="tab3">
             <div class="card">
                 <h2>💰 คิดค่าตอบแทน (30%)</h2>
                 
                 <div class="filter-bar">
                     <div class="form-group">
-                        <label>ตั้งแต่วันที่</label>
-                        <input type="date" id="startDate2" onchange="syncDates(2)">
+                        <label for="startDate2">ตั้งแต่วันที่</label>
+                        <input type="date" id="startDate2">
                     </div>
                     <div class="form-group">
-                        <label>ถึงวันที่</label>
-                        <input type="date" id="endDate2" onchange="syncDates(2)">
+                        <label for="endDate2">ถึงวันที่</label>
+                        <input type="date" id="endDate2">
                     </div>
                     <div class="form-group mobile-hide-col" style="width: 120px;">
-                        <label>ร้อยละ (%)</label>
-                        <input type="number" id="percentInput" value="30" min="0" max="100" oninput="renderCompTable()" onchange="clampPercentInput()">
+                        <label for="percentInput">ร้อยละ (%)</label>
+                        <input type="number" id="percentInput" value="30" min="0" max="100">
                     </div>
-                    <button type="button" class="btn-sm filter-balanced-btn" style="height: 36px;" onclick="clearDates()">แสดงทั้งหมด</button>
+                    <button type="button" class="btn-sm filter-balanced-btn js-clear-dates" style="height: 36px;">แสดงทั้งหมด</button>
                     <div class="filter-action-right">
-                        <button type="button" class="btn btn-p02 filter-balanced-btn" onclick="printDoc02()" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปค่าตอบแทน</button>
+                        <button type="button" id="printDoc02Btn" class="btn btn-p02 filter-balanced-btn" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ สรุปค่าตอบแทน</button>
                     </div>
                 </div>
 
@@ -834,18 +838,42 @@
 </div>
 
 <script>
+// =========================================================================
+// TextCalc - app.js (แยกสคริปต์ออกจาก index.html เพื่อให้ CSP ไม่ต้องใช้ 'unsafe-inline')
+// =========================================================================
+(function () {
+    'use strict';
+
     // =========================================================================
     // 0. ตั้งค่าการเชื่อมต่อ Supabase Client และค่าคงที่ระบบ
     // =========================================================================
     const SUPABASE_URL = 'https://iaqtzbkjpbwrwwgabnzy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_2qwJoqjcloS9DMv36lN72A_2FQbfFVE';
-    const ALLOWED_EMAIL_DOMAIN = '@kmitl.ac.th';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // ตัวแปรเก็บข้อมูลโปรไฟล์ผู้ดูแลระบบที่ล็อกอินสำเร็จ และตัวนับป้องกัน Race Condition
+    // โดเมนอีเมลที่อนุญาต เก็บเป็นค่า SHA-256 (ไม่แสดงชื่อโดเมนในซอร์สโค้ด)
+    const ALLOWED_EMAIL_DOMAIN_HASH = 'c021a7ede892f0bd09e5acb6d16d8e4c01d8aa3006bc6820f16bb27551cd7f38';
+    const DOMAIN_ERROR_MSG = '❌ อนุญาตเฉพาะบัญชีอีเมลของสถาบันเท่านั้น';
+
+    // คอลัมน์ที่ดึงจากตาราง book_compensations (คงเดิมทุกคอลัมน์)
+    const BOOK_COLUMNS = 'id, title, author, qty, price, total, status, receiptNo, transferDate, receiptLink, slipLink, createdBy, createdAt';
+
+    // ตรวจสอบ Session กับเซิร์ฟเวอร์ซ้ำทุก 5 นาที (ไม่เรียกทุกครั้งที่บันทึก/ลบ)
+    const SESSION_RECHECK_MS = 5 * 60 * 1000;
+    // ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน 30 นาที
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+
+    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    // ตัวแปรสถานะระบบ
     let currentAdmin = null;
     let isLoadingData = false;
     let fetchRequestId = 0;
+    let lastServerVerifyAt = 0;
+    let isSaving = false;
+    let isDeleting = false;
+    let activeTab = 1;
 
     // =========================================================================
     // 1. ระบบ Login และตรวจสอบสิทธิ์ Admin จากตาราง profiles
@@ -862,12 +890,48 @@
         errEl.style.display = 'none';
     }
 
+    // ตรวจโดเมนอีเมลด้วยการเทียบค่า SHA-256
+    async function isAllowedEmailDomain(email) {
+        if (!email || typeof email !== 'string') return false;
+        const at = email.lastIndexOf('@');
+        if (at < 1) return false;
+        const domain = email.slice(at + 1).trim().toLowerCase();
+        if (!domain) return false;
+        if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) {
+            // เบราว์เซอร์/หน้าเว็บที่ไม่ใช่ HTTPS ไม่มี crypto.subtle: ให้ฝั่งเซิร์ฟเวอร์ (profiles + RLS) เป็นผู้ตัดสินสิทธิ์
+            console.warn('crypto.subtle unavailable: domain pre-check skipped');
+            return true;
+        }
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(domain));
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return hex === ALLOWED_EMAIL_DOMAIN_HASH;
+    }
+
+    // แสดงเฉพาะชื่อผู้ใช้ส่วนหน้า @ (ไม่แสดงโดเมน)
+    function maskEmail(email) {
+        if (!email || typeof email !== 'string') return '';
+        const at = email.indexOf('@');
+        return at > 0 ? email.slice(0, at) : email;
+    }
+
+    // ตรวจว่าเป็นข้อผิดพลาดจาก Session/JWT หมดอายุหรือไม่
+    function isAuthError(err) {
+        if (!err) return false;
+        if (err.status === 401) return true;
+        if (err.code === 'PGRST301' || err.code === 'PGRST303') return true;
+        return /jwt|token.*expired|not authenticated/i.test(String(err.message || ''));
+    }
+
     // รีเซ็ตหน้าจอกลับไปหน้าล็อกอิน (แยกออกจาก logout() เพื่อไม่ให้เรียก signOut วนซ้ำ)
     function resetToLoginScreen(errorMsg = '') {
         fetchRequestId++;
         currentAdmin = null;
         isLoadingData = false;
+        lastServerVerifyAt = 0;
         books = [];
+        dataVersion++;
+        filterCache = { key: null, list: [] };
+        stopIdleWatch();
         cancelEdit();
 
         document.getElementById('tbodySaved').innerHTML = '';
@@ -898,16 +962,16 @@
 
     // ตรวจสอบสิทธิ์จากตาราง public.profiles (ต้องมี role เป็น admin/super_admin และ isActive = true)
     async function verifyAdminProfile(user) {
-        if (!user || !user.email || !user.email.toLowerCase().endsWith(ALLOWED_EMAIL_DOMAIN)) {
+        if (!user || !(await isAllowedEmailDomain(user.email))) {
             await supabaseClient.auth.signOut();
-            throw new Error(`❌ อนุญาตเฉพาะบัญชี ${ALLOWED_EMAIL_DOMAIN} เท่านั้น`);
+            throw new Error(DOMAIN_ERROR_MSG);
         }
 
         const { data: profile, error } = await supabaseClient
             .from('profiles')
             .select('id, email, fullName, department, role, isActive')
             .eq('id', user.id)
-            .single();
+            .maybeSingle();
 
         if (error || !profile) {
             await supabaseClient.auth.signOut();
@@ -931,30 +995,31 @@
     // เปิดหน้าจอระบบหลักเมื่อยืนยันสิทธิ์สำเร็จ
     async function enterMainApp(profile) {
         currentAdmin = profile;
+        lastServerVerifyAt = Date.now(); // เพิ่งตรวจ profiles กับเซิร์ฟเวอร์สำเร็จ
         hideLoginError();
         document.getElementById('loginModal').style.display = 'none';
         document.getElementById('mainApp').classList.remove('hidden');
 
-        const displayName = profile.fullName ? `${escapeHtml(profile.fullName)} (${escapeHtml(profile.email)})` : escapeHtml(profile.email);
+        const displayName = profile.fullName ? escapeHtml(profile.fullName) : escapeHtml(maskEmail(profile.email));
         const roleTag = escapeHtml((profile.role || 'admin').toUpperCase());
         document.getElementById('roleLabel').innerHTML = `✅ <strong>${displayName}</strong> <span class="role-badge">${roleTag}</span>`;
 
+        startIdleWatch();
         await fetchBooksFromDB();
     }
-
-    // ติดตามสถานะ Session อัตโนมัติ (กลับหน้าล็อกอินเองเมื่อ session หมดอายุหรือออกจากระบบ)
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_OUT' || (!session && currentAdmin)) {
-            if (currentAdmin) {
-                resetToLoginScreen();
-            }
-        }
-    });
 
     // ตรวจสอบ Session ค้างเมื่อโหลดหน้าเว็บ
     async function initAuthSession() {
         const checkingMsg = document.getElementById('authCheckingMsg');
         const loginForm = document.getElementById('loginForm');
+
+        if (!supabaseClient) {
+            checkingMsg.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            document.getElementById('loginSubmitBtn').disabled = true;
+            showLoginError('❌ ไม่สามารถโหลดระบบเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ');
+            return;
+        }
 
         try {
             const { data: { session }, error } = await supabaseClient.auth.getSession();
@@ -978,21 +1043,22 @@
     // ฟังก์ชันเข้าสู่ระบบเมื่อกดปุ่ม Login
     async function doLogin(e) {
         e.preventDefault();
+        if (!supabaseClient) return;
         hideLoginError();
 
         const email = document.getElementById('emailInput').value.trim().toLowerCase();
         const password = document.getElementById('passInput').value;
         const submitBtn = document.getElementById('loginSubmitBtn');
-
-        if (!email.endsWith(ALLOWED_EMAIL_DOMAIN)) {
-            showLoginError(`❌ อนุญาตเฉพาะบัญชี ${ALLOWED_EMAIL_DOMAIN} เท่านั้น`);
-            return;
-        }
+        if (submitBtn.disabled) return;
 
         submitBtn.disabled = true;
         submitBtn.innerText = '⏳ กำลังตรวจสอบสิทธิ์...';
 
         try {
+            if (!(await isAllowedEmailDomain(email))) {
+                throw new Error(DOMAIN_ERROR_MSG);
+            }
+
             const { data, error } = await supabaseClient.auth.signInWithPassword({
                 email: email,
                 password: password
@@ -1012,25 +1078,42 @@
         }
     }
 
-    // ออกจากระบบ
-    async function logout() {
-        resetToLoginScreen();
+    // ออกจากระบบ (รับข้อความแจ้งเตือนเพื่อแสดงในหน้าล็อกอินได้)
+    // scope: ไม่ระบุ = ค่าเริ่มต้นเดิมของ Supabase (ปุ่มออกจากระบบทำงานเหมือนเดิม), 'local' = เฉพาะเบราว์เซอร์นี้
+    async function logout(message = '', scope = '') {
+        resetToLoginScreen(typeof message === 'string' ? message : '');
         try {
-            await supabaseClient.auth.signOut();
+            if (scope === 'local') {
+                await supabaseClient.auth.signOut({ scope: 'local' });
+            } else {
+                await supabaseClient.auth.signOut();
+            }
         } catch (err) {
             console.warn('Sign out notice:', err);
         }
     }
 
-    // ตรวจสอบความถูกต้องของ Session กับเซิร์ฟเวอร์จริง (getUser) ก่อนทำรายการเปลี่ยนแปลงข้อมูล
+    async function handleSessionExpired() {
+        alert('⚠️ เซสชันการเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+        await logout();
+    }
+
+    // ตรวจสอบ Session ก่อนบันทึก/ลบ: ตรวจในเครื่องทุกครั้ง และตรวจกับเซิร์ฟเวอร์ (getUser) ทุก 5 นาที
     async function ensureActiveAdminSession() {
         if (!currentAdmin) return false;
         try {
-            const { data: { user }, error } = await supabaseClient.auth.getUser();
-            if (error || !user || user.id !== currentAdmin.id) {
-                alert('⚠️ เซสชันการเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
-                await logout();
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            if (error || !session || !session.user || session.user.id !== currentAdmin.id) {
+                await handleSessionExpired();
                 return false;
+            }
+            if (Date.now() - lastServerVerifyAt > SESSION_RECHECK_MS) {
+                const { data: { user }, error: userErr } = await supabaseClient.auth.getUser();
+                if (userErr || !user || user.id !== currentAdmin.id) {
+                    await handleSessionExpired();
+                    return false;
+                }
+                lastServerVerifyAt = Date.now();
             }
             return true;
         } catch (err) {
@@ -1040,10 +1123,65 @@
         }
     }
 
+    // ระบบออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน
+    // ใช้เวลาใช้งานล่าสุดร่วมกันทุกแท็บ (localStorage) เพื่อไม่ให้แท็บที่ไม่ได้ใช้ พาแท็บที่กำลังใช้งานออกจากระบบ
+    const ACTIVITY_STORAGE_KEY = 'textcalc_last_activity';
+    const ACTIVITY_WRITE_INTERVAL_MS = 15 * 1000;
+    let lastActivityAt = Date.now();
+    let lastActivityWriteAt = 0;
+    let idleTimer = null;
+
+    function writeSharedActivity(ts) {
+        try {
+            localStorage.setItem(ACTIVITY_STORAGE_KEY, String(ts));
+            lastActivityWriteAt = ts;
+        } catch (e) { /* localStorage ใช้ไม่ได้: ใช้เวลาในแท็บนี้อย่างเดียว */ }
+    }
+
+    function readSharedActivity() {
+        try {
+            const v = parseInt(localStorage.getItem(ACTIVITY_STORAGE_KEY), 10);
+            return isNaN(v) ? 0 : v;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function markActivity() {
+        const now = Date.now();
+        lastActivityAt = now;
+        if (currentAdmin && now - lastActivityWriteAt > ACTIVITY_WRITE_INTERVAL_MS) {
+            writeSharedActivity(now);
+        }
+    }
+
+    function startIdleWatch() {
+        stopIdleWatch();
+        lastActivityAt = Date.now();
+        writeSharedActivity(lastActivityAt);
+        idleTimer = setInterval(() => {
+            if (!currentAdmin) return;
+            const latest = Math.max(lastActivityAt, readSharedActivity());
+            if (Date.now() - latest > IDLE_TIMEOUT_MS) {
+                // scope 'local' = ออกจากระบบเฉพาะเบราว์เซอร์นี้ ไม่กระทบอุปกรณ์อื่นของบัญชีเดียวกัน
+                logout('⏱️ ออกจากระบบอัตโนมัติ เนื่องจากไม่มีการใช้งานเกิน 30 นาที', 'local');
+            }
+        }, 60 * 1000);
+    }
+
+    function stopIdleWatch() {
+        if (idleTimer) {
+            clearInterval(idleTimer);
+            idleTimer = null;
+        }
+    }
+
     // =========================================================================
     // 2. รายการข้อมูลหนังสือ/ตำราเรียน (ดึงจากตาราง book_compensations)
     // =========================================================================
     let books = [];
+    let dataVersion = 0;
+    let filterCache = { key: null, list: [] };
 
     // ตัวแปรควบคุมการแบ่งหน้า (Pagination): แสดงหน้าละ 30 รายการ เรียงจากมากไปหาน้อยทั้ง 3 หน้า
     let currentPage = 1;
@@ -1053,7 +1191,35 @@
     const rowsPerPage2 = 30;
     const rowsPerPage3 = 30;
 
+    // แปลงชนิดข้อมูล numeric ให้เป็น Number เพื่อความแม่นยำในการคำนวณ
+    function normalizeRow(row) {
+        return {
+            ...row,
+            qty: Number(row.qty) || 0,
+            price: Number(row.price) || 0,
+            total: row.total !== null && row.total !== undefined
+                ? Number(row.total)
+                : roundMoney((Number(row.qty) || 0) * (Number(row.price) || 0))
+        };
+    }
+
+    // กำหนดลำดับที่ (seqNo) ครั้งเดียวเมื่อข้อมูลเปลี่ยน แล้วล้างแคชตัวกรอง
+    function onBooksChanged() {
+        for (let i = 0; i < books.length; i++) {
+            books[i].seqNo = i + 1;
+        }
+        dataVersion++;
+        filterCache = { key: null, list: [] };
+
+        // ถ้ารายการที่กำลังแก้ไขไม่มีในระบบแล้ว ให้ออกจากโหมดแก้ไข
+        const editIdVal = document.getElementById('editId').value;
+        if (editIdVal !== '' && !books.some(b => String(b.id) === String(editIdVal))) {
+            cancelEdit();
+        }
+    }
+
     // ดึงข้อมูลทั้งหมดจาก Supabase ตาราง book_compensations (รองรับมากกว่า 1,000 แถว)
+    // ใช้เฉพาะตอนเข้าสู่ระบบ และปุ่ม "รีเฟรชข้อมูล" เท่านั้น
     async function fetchBooksFromDB(showToast = false) {
         if (!currentAdmin) return;
         const reqId = ++fetchRequestId;
@@ -1068,7 +1234,7 @@
             while (true) {
                 const { data, error } = await supabaseClient
                     .from('book_compensations')
-                    .select('id, title, author, qty, price, total, status, receiptNo, transferDate, receiptLink, slipLink, createdBy, createdAt')
+                    .select(BOOK_COLUMNS)
                     .order('id', { ascending: true })
                     .range(from, from + batchSize - 1);
 
@@ -1089,15 +1255,8 @@
 
             if (reqId !== fetchRequestId || !currentAdmin) return;
 
-            // แปลงชนิดข้อมูล numeric ให้เป็น Number เพื่อความแม่นยำในการคำนวณ
-            books = allRows.map(row => ({
-                ...row,
-                qty: Number(row.qty) || 0,
-                price: Number(row.price) || 0,
-                total: row.total !== null && row.total !== undefined
-                    ? Number(row.total)
-                    : roundMoney((Number(row.qty) || 0) * (Number(row.price) || 0))
-            }));
+            books = allRows.map(normalizeRow);
+            onBooksChanged();
 
             isLoadingData = false;
             renderAll();
@@ -1109,6 +1268,10 @@
             if (reqId !== fetchRequestId || !currentAdmin) return;
             isLoadingData = false;
             console.error('Error fetching books:', err);
+            if (isAuthError(err)) {
+                await handleSessionExpired();
+                return;
+            }
             alert('❌ ไม่สามารถดึงข้อมูลจากฐานข้อมูลได้: ' + err.message);
             renderAll();
         }
@@ -1154,13 +1317,14 @@
     // 3. การสลับหน้า 3 แท็บ, ฟอร์มบันทึก/แก้ไข (INSERT / UPDATE) และตัวกรองปฏิทิน
     // =========================================================================
     function switchTab(num) {
+        activeTab = num;
         [1, 2, 3].forEach(i => {
-            document.getElementById(`tab${i}`).classList.toggle('active', num === i);
+            const tabBtn = document.getElementById(`tab${i}`);
+            tabBtn.classList.toggle('active', num === i);
+            tabBtn.setAttribute('aria-selected', num === i ? 'true' : 'false');
             document.getElementById(`view${i}`).classList.toggle('hidden', num !== i);
         });
-        if (num === 1) renderSavedTable();
-        else if (num === 2) renderBookListTable();
-        else if (num === 3) renderCompTable();
+        renderAll();
     }
 
     function calcForm() {
@@ -1169,103 +1333,145 @@
         document.getElementById('totalDisplay').value = formatNum(roundMoney(q * p));
     }
 
+    function makeNotFoundError(action) {
+        const err = new Error(`ไม่พบรายการ หรือไม่มีสิทธิ์${action}รายการนี้ (รายการอาจถูกลบไปแล้ว)`);
+        err.needsRefresh = true;
+        return err;
+    }
+
     async function saveBook(e) {
         e.preventDefault();
-        if (!(await ensureActiveAdminSession())) return;
+        if (isSaving) return;
 
-        const titleVal = document.getElementById('title').value.trim();
-        const authorVal = document.getElementById('author').value.trim();
-        const rawQty = document.getElementById('qty').value.trim();
-        const q = parseInt(rawQty, 10);
-        const rawPrice = document.getElementById('price').value.trim();
-        const p = parseFloat(rawPrice);
-
-        if (!titleVal) {
-            alert('❌ กรุณากรอกรายการหนังสือ/ตำราเรียน');
-            document.getElementById('title').focus();
-            return;
-        }
-        if (!authorVal) {
-            alert('❌ กรุณากรอกชื่อผู้แต่ง');
-            document.getElementById('author').focus();
-            return;
-        }
-        if (rawQty === '' || isNaN(q) || q < 1) {
-            alert('❌ กรุณากรอกจำนวน (เล่ม) อย่างน้อย 1 เล่ม');
-            document.getElementById('qty').focus();
-            return;
-        }
-        if (rawPrice === '' || isNaN(p) || p < 0) {
-            alert('❌ กรุณากรอกราคาต่อเล่มให้ถูกต้อง (ต้องไม่ติดลบ)');
-            document.getElementById('price').focus();
-            return;
-        }
-
-        const editIdVal = document.getElementById('editId').value;
         const submitBtn = document.getElementById('submitBtn');
-
-        const rawReceiptLink = document.getElementById('receiptLink').value.trim();
-        const rawSlipLink = document.getElementById('slipLink').value.trim();
-
-        if (rawReceiptLink && !sanitizeUrl(rawReceiptLink)) {
-            alert('❌ ลิงก์ใบเสร็จรับเงินต้องขึ้นต้นด้วย http:// หรือ https:// เท่านั้น');
-            return;
-        }
-        if (rawSlipLink && !sanitizeUrl(rawSlipLink)) {
-            alert('❌ ลิงก์สลิปการโอนเงินต้องขึ้นต้นด้วย http:// หรือ https:// เท่านั้น');
-            return;
-        }
-
-        // หมายเหตุ: ไม่ส่งคอลัมน์ total เพราะใน PostgreSQL กำหนดเป็น GENERATED ALWAYS AS (qty * price)
-        const payload = {
-            title: titleVal,
-            author: authorVal,
-            qty: q,
-            price: p,
-            status: document.getElementById('status').value,
-            receiptNo: document.getElementById('receiptNo').value.trim() || null,
-            transferDate: document.getElementById('transferDate').value,
-            receiptLink: rawReceiptLink || null,
-            slipLink: rawSlipLink || null
-        };
-
-        submitBtn.disabled = true;
         const originalBtnText = submitBtn.innerText;
-        submitBtn.innerText = '⏳ กำลังบันทึกข้อมูล...';
+        isSaving = true;
+        submitBtn.disabled = true;
 
         try {
+            const titleVal = document.getElementById('title').value.trim();
+            const authorVal = document.getElementById('author').value.trim();
+            const rawQty = document.getElementById('qty').value.trim();
+            const q = parseInt(rawQty, 10);
+            const rawPrice = document.getElementById('price').value.trim();
+            const p = parseFloat(rawPrice);
+
+            if (!titleVal) {
+                alert('❌ กรุณากรอกรายการหนังสือ/ตำราเรียน');
+                document.getElementById('title').focus();
+                return;
+            }
+            if (!authorVal) {
+                alert('❌ กรุณากรอกชื่อผู้แต่ง');
+                document.getElementById('author').focus();
+                return;
+            }
+            if (rawQty === '' || isNaN(q) || q < 1) {
+                alert('❌ กรุณากรอกจำนวน (เล่ม) อย่างน้อย 1 เล่ม');
+                document.getElementById('qty').focus();
+                return;
+            }
+            if (rawPrice === '' || isNaN(p) || p < 0) {
+                alert('❌ กรุณากรอกราคาต่อเล่มให้ถูกต้อง (ต้องไม่ติดลบ)');
+                document.getElementById('price').focus();
+                return;
+            }
+
+            const rawReceiptLink = document.getElementById('receiptLink').value.trim();
+            const rawSlipLink = document.getElementById('slipLink').value.trim();
+
+            if (rawReceiptLink && !sanitizeUrl(rawReceiptLink)) {
+                alert('❌ ลิงก์ใบเสร็จรับเงินต้องขึ้นต้นด้วย http:// หรือ https:// เท่านั้น');
+                return;
+            }
+            if (rawSlipLink && !sanitizeUrl(rawSlipLink)) {
+                alert('❌ ลิงก์สลิปการโอนเงินต้องขึ้นต้นด้วย http:// หรือ https:// เท่านั้น');
+                return;
+            }
+
+            if (!(await ensureActiveAdminSession())) return;
+
+            const editIdVal = document.getElementById('editId').value;
+
+            // หมายเหตุ: ไม่ส่งคอลัมน์ total เพราะใน PostgreSQL กำหนดเป็น GENERATED ALWAYS AS (qty * price)
+            const payload = {
+                title: titleVal,
+                author: authorVal,
+                qty: q,
+                price: p,
+                status: document.getElementById('status').value,
+                receiptNo: document.getElementById('receiptNo').value.trim() || null,
+                transferDate: document.getElementById('transferDate').value,
+                receiptLink: rawReceiptLink || null,
+                slipLink: rawSlipLink || null
+            };
+
+            submitBtn.innerText = '⏳ กำลังบันทึกข้อมูล...';
+
             if (editIdVal) {
-                // โหมดอัปเดตข้อมูลรายการเดิม (UPDATE)
-                const { error } = await supabaseClient
+                // โหมดอัปเดตข้อมูลรายการเดิม (UPDATE) แล้วรับแถวที่อัปเดตกลับมาเพื่อยืนยันว่าแก้ไขได้จริง
+                const editId = Number(editIdVal);
+                const { data, error } = await supabaseClient
                     .from('book_compensations')
                     .update(payload)
-                    .eq('id', Number(editIdVal));
+                    .eq('id', editId)
+                    .select(BOOK_COLUMNS);
 
                 if (error) throw error;
+                if (!data || data.length === 0) throw makeNotFoundError('แก้ไข');
+
+                const updated = normalizeRow(data[0]);
+                const idx = books.findIndex(b => b.id === updated.id);
+                if (idx >= 0) {
+                    books[idx] = updated;
+                } else {
+                    books.push(updated);
+                    books.sort((a, b) => a.id - b.id);
+                }
 
                 cancelEdit();
-                await fetchBooksFromDB();
+                onBooksChanged();
+                renderAll();
                 alert('✅ อัปเดตแก้ไขข้อมูลลงฐานข้อมูลเรียบร้อยแล้ว!');
             } else {
                 // โหมดเพิ่มรายการใหม่ (INSERT) พร้อมระบุรหัสแอดมินผู้บันทึก (createdBy)
                 payload.createdBy = currentAdmin.id;
 
-                const { error } = await supabaseClient
+                const { data, error } = await supabaseClient
                     .from('book_compensations')
-                    .insert([payload]);
+                    .insert([payload])
+                    .select(BOOK_COLUMNS);
 
                 if (error) throw error;
 
                 document.getElementById('bookForm').reset();
                 calcForm();
                 currentPage = 1;
-                await fetchBooksFromDB();
+
+                if (data && data.length > 0) {
+                    const inserted = normalizeRow(data[0]);
+                    books.push(inserted);
+                    if (books.length > 1 && books[books.length - 2].id > inserted.id) {
+                        books.sort((a, b) => a.id - b.id);
+                    }
+                    onBooksChanged();
+                    renderAll();
+                } else {
+                    // กรณีไม่ได้รับแถวกลับมา ให้ซิงก์ข้อมูลใหม่หนึ่งครั้ง
+                    await fetchBooksFromDB();
+                }
                 alert('✅ บันทึกรายการหนังสือลงฐานข้อมูลเรียบร้อยแล้ว!');
             }
         } catch (err) {
             console.error('Error saving book:', err);
+            if (isAuthError(err)) {
+                await handleSessionExpired();
+                return;
+            }
             alert('❌ บันทึกข้อมูลไม่สำเร็จ: ' + err.message);
+            if (err.needsRefresh) await fetchBooksFromDB();
         } finally {
+            isSaving = false;
             submitBtn.disabled = false;
             if (!document.getElementById('editId').value) {
                 submitBtn.innerText = '💾 บันทึกรายการหนังสือเข้าระบบ';
@@ -1317,36 +1523,40 @@
     }
 
     async function delBook(id, btnEl) {
+        if (isDeleting) return;
         if (btnEl && btnEl.disabled) return;
+        if (!confirm('ยืนยันการลบรายการนี้ออกจากฐานข้อมูลอย่างถาวร?')) return;
+
+        isDeleting = true;
         if (btnEl) btnEl.disabled = true;
 
         try {
             if (!(await ensureActiveAdminSession())) return;
-            if (!confirm('ยืนยันการลบรายการนี้ออกจากฐานข้อมูลอย่างถาวร?')) return;
 
-            const { error } = await supabaseClient
+            // รับ id ที่ลบกลับมาเพื่อยืนยันว่าลบได้จริง (RLS อาจปฏิเสธโดยไม่ส่ง error)
+            const { data, error } = await supabaseClient
                 .from('book_compensations')
                 .delete()
-                .eq('id', id);
+                .eq('id', id)
+                .select('id');
 
             if (error) throw error;
+            if (!data || data.length === 0) throw makeNotFoundError('ลบ');
 
-            const currentEditId = document.getElementById('editId').value;
-            if (currentEditId !== '' && String(currentEditId) === String(id)) {
-                cancelEdit();
-            }
-
-            await fetchBooksFromDB();
-            const totalPages = Math.max(1, Math.ceil(books.length / rowsPerPage));
-            if (currentPage > totalPages) {
-                currentPage = totalPages;
-                renderSavedTable();
-            }
+            books = books.filter(b => b.id !== id);
+            onBooksChanged(); // ออกจากโหมดแก้ไขอัตโนมัติถ้ากำลังแก้ไขรายการนี้อยู่
+            renderAll();
         } catch (err) {
             console.error('Error deleting book:', err);
+            if (isAuthError(err)) {
+                await handleSessionExpired();
+                return;
+            }
             alert('❌ ลบข้อมูลไม่สำเร็จ: ' + err.message);
+            if (err.needsRefresh) await fetchBooksFromDB();
         } finally {
-            if (btnEl) btnEl.disabled = false;
+            isDeleting = false;
+            if (btnEl && btnEl.isConnected) btnEl.disabled = false;
         }
     }
 
@@ -1366,7 +1576,7 @@
     }
 
     // ฟังก์ชันแบ่งหน้าตัวเดียวกันทั้ง 3 ตาราง พร้อมย่อปุ่มเลขหน้าแบบ 1 ... 4 5 6 ... 50
-    function buildPaginationUI(infoEl, btnsEl, itemsList, currPage, perPage, fnName) {
+    function buildPaginationUI(infoEl, btnsEl, itemsList, currPage, perPage) {
         const totalItems = itemsList.length;
         if (totalItems === 0) {
             infoEl.innerText = '';
@@ -1398,15 +1608,15 @@
             displayItems.push(p);
         }
 
-        let btnsHtml = `<button type="button" class="page-btn" onclick="${fnName}(${currPage - 1})" ${currPage === 1 ? 'disabled' : ''}>« ก่อนหน้า</button>`;
+        let btnsHtml = `<button type="button" class="page-btn" data-page="${currPage - 1}" ${currPage === 1 ? 'disabled' : ''}>« ก่อนหน้า</button>`;
         displayItems.forEach((item) => {
             if (item === '...') {
                 btnsHtml += `<span class="page-ellipsis">...</span>`;
             } else {
-                btnsHtml += `<button type="button" class="page-btn ${item === currPage ? 'active' : ''}" onclick="${fnName}(${item})">${item}</button>`;
+                btnsHtml += `<button type="button" class="page-btn ${item === currPage ? 'active' : ''}" data-page="${item}">${item}</button>`;
             }
         });
-        btnsHtml += `<button type="button" class="page-btn" onclick="${fnName}(${currPage + 1})" ${currPage === totalPages ? 'disabled' : ''}>ถัดไป »</button>`;
+        btnsHtml += `<button type="button" class="page-btn" data-page="${currPage + 1}" ${currPage === totalPages ? 'disabled' : ''}>ถัดไป »</button>`;
         btnsEl.innerHTML = btnsHtml;
     }
 
@@ -1420,8 +1630,7 @@
         }
         currentPage2 = 1;
         currentPage3 = 1;
-        renderBookListTable();
-        renderCompTable();
+        renderAll();
     }
 
     function clearDates() {
@@ -1431,29 +1640,34 @@
         document.getElementById('endDate2').value = '';
         currentPage2 = 1;
         currentPage3 = 1;
-        renderBookListTable();
-        renderCompTable();
+        renderAll();
     }
 
+    // กรองตามช่วงวันที่ (เรียงจากใหม่ไปเก่า) พร้อมแคชผลลัพธ์ ไม่คำนวณซ้ำถ้าข้อมูลและวันที่ไม่เปลี่ยน
+    // หมายเหตุ: ผลลัพธ์เป็นแคชที่ใช้ร่วมกัน ห้ามแก้ไขอาร์เรย์โดยตรง (ให้ .slice() ก่อน)
     function getFilteredBooks() {
         const s = document.getElementById('startDate1').value;
         const e = document.getElementById('endDate1').value;
-        return books
-            .map((b, idx) => ({ ...b, seqNo: idx + 1 }))
-            .filter(b => {
-                if (s || e) {
-                    if (!b.transferDate) return false;
-                    if (s && b.transferDate < s) return false;
-                    if (e && b.transferDate > e) return false;
-                }
-                return true;
-            })
-            .reverse();
+        const key = `${dataVersion}|${s}|${e}`;
+        if (filterCache.key === key) return filterCache.list;
+
+        const list = [];
+        for (let i = books.length - 1; i >= 0; i--) {
+            const b = books[i];
+            if (s || e) {
+                if (!b.transferDate) continue;
+                if (s && b.transferDate < s) continue;
+                if (e && b.transferDate > e) continue;
+            }
+            list.push(b);
+        }
+        filterCache = { key, list };
+        return list;
     }
 
     // ดึงรายการที่กรองแล้วสำหรับพิมพ์เอกสาร (เรียงจากเก่าไปใหม่)
     function getFilteredBooksForPrint() {
-        const list = getFilteredBooks();
+        const list = getFilteredBooks().slice();
         list.sort((a, b) => {
             const da = a.transferDate || '';
             const db = b.transferDate || '';
@@ -1482,9 +1696,7 @@
             return;
         }
 
-        const descList = books
-            .map((item, idx) => ({ ...item, seqNo: idx + 1 }))
-            .reverse();
+        const descList = books.slice().reverse();
 
         const totalPages = Math.ceil(totalItems / rowsPerPage);
         if (currentPage > totalPages) currentPage = totalPages;
@@ -1499,6 +1711,7 @@
             const safeReceiptUrl = sanitizeUrl(b.receiptLink);
             const safeSlipUrl = sanitizeUrl(b.slipLink);
             const safeStatus = escapeHtml(b.status);
+            const safeId = Number(b.id);
 
             const receiptCell = safeReceiptUrl
                 ? `<a href="${safeReceiptUrl}" target="_blank" rel="noopener noreferrer" class="svg-btn svg-receipt" title="ดาวน์โหลดใบเสร็จรับเงิน">${SVG_RECEIPT_ICON}</a>`
@@ -1510,8 +1723,8 @@
 
             const actionCell = `
                 <div class="action-group">
-                    <button type="button" class="svg-btn svg-edit" title="แก้ไขรายการ" onclick="editBook(${Number(b.id)})">${SVG_EDIT_ICON}</button>
-                    <button type="button" class="svg-btn svg-del" title="ลบรายการ" onclick="delBook(${Number(b.id)}, this)">${SVG_DEL_ICON}</button>
+                    <button type="button" class="svg-btn svg-edit" title="แก้ไขรายการ" data-action="edit" data-id="${safeId}">${SVG_EDIT_ICON}</button>
+                    <button type="button" class="svg-btn svg-del" title="ลบรายการ" data-action="delete" data-id="${safeId}">${SVG_DEL_ICON}</button>
                 </div>
             `;
 
@@ -1530,7 +1743,7 @@
         });
 
         tbodySaved.innerHTML = rowsHtml;
-        buildPaginationUI(pageInfo, pageBtns, descList, currentPage, rowsPerPage, 'goToPage');
+        buildPaginationUI(pageInfo, pageBtns, descList, currentPage, rowsPerPage);
     }
 
     // Render ตารางหน้า 2: รายการหนังสือ/ตำราเรียน
@@ -1565,7 +1778,7 @@
                 `;
             });
             tbodyBookList.innerHTML = rowsHtml;
-            buildPaginationUI(pageInfo2, pageBtns2, filtered, currentPage2, rowsPerPage2, 'goToPage2');
+            buildPaginationUI(pageInfo2, pageBtns2, filtered, currentPage2, rowsPerPage2);
         } else {
             tbodyBookList.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
             pageInfo2.innerText = '';
@@ -1609,7 +1822,7 @@
                 `;
             });
             tbodyComp.innerHTML = rowsHtml;
-            buildPaginationUI(pageInfo3, pageBtns3, filtered, currentPage3, rowsPerPage3, 'goToPage3');
+            buildPaginationUI(pageInfo3, pageBtns3, filtered, currentPage3, rowsPerPage3);
         } else {
             tbodyComp.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
             pageInfo3.innerText = '';
@@ -1617,11 +1830,12 @@
         }
     }
 
+    // วาดเฉพาะตารางของแท็บที่กำลังเปิดอยู่ (แท็บอื่นจะวาดเมื่อสลับไป)
     function renderAll() {
         if (isLoadingData) return;
-        renderSavedTable();
-        renderBookListTable();
-        renderCompTable();
+        if (activeTab === 1) renderSavedTable();
+        else if (activeTab === 2) renderBookListTable();
+        else if (activeTab === 3) renderCompTable();
     }
 
     // =========================================================================
@@ -1732,7 +1946,8 @@
         const satang = parts[1];
         let result = isNegative ? "ลบ" : "";
 
-        function convertGroup(str) {
+        // hasHigherPart = มีหลักล้านนำหน้า (เช่น 1,000,001 = หนึ่งล้านเอ็ด)
+        function convertGroup(str, hasHigherPart = false) {
             const cleaned = str.replace(/^0+/, '');
             if (!cleaned) return '';
             let res = '';
@@ -1743,7 +1958,7 @@
                 if (digit !== 0) {
                     if (pos === 1 && digit === 1) res += "สิบ";
                     else if (pos === 1 && digit === 2) res += "ยี่สิบ";
-                    else if (pos === 0 && digit === 1 && len > 1) res += "เอ็ด";
+                    else if (pos === 0 && digit === 1 && (len > 1 || hasHigherPart)) res += "เอ็ด";
                     else res += numText[digit] + unitText[pos];
                 }
             }
@@ -1756,7 +1971,7 @@
             if (cleaned.length > 6) {
                 const high = cleaned.slice(0, cleaned.length - 6);
                 const low = cleaned.slice(cleaned.length - 6);
-                return convertBahtInt(high) + "ล้าน" + convertGroup(low);
+                return convertBahtInt(high) + "ล้าน" + convertGroup(low, true);
             }
             return convertGroup(cleaned);
         }
@@ -1774,31 +1989,6 @@
         }
         return result;
     }
-
-    // สคริปต์รอฟอนต์ Sarabun โหลดเสร็จก่อนสั่งพิมพ์ (พร้อมตัวกันค้าง)
-    const PRINT_TRIGGER_SCRIPT = `
-        <script>
-            window.onload = function() {
-                var printed = false;
-                function doPrint() {
-                    if (printed) return;
-                    printed = true;
-                    window.print();
-                }
-                if (document.fonts && document.fonts.ready) {
-                    var fallbackTimer = setTimeout(doPrint, 2500);
-                    document.fonts.ready.then(function() {
-                        clearTimeout(fallbackTimer);
-                        doPrint();
-                    }, function() {
-                        clearTimeout(fallbackTimer);
-                        doPrint();
-                    });
-                } else {
-                    doPrint();
-                }
-            };
-        <\/script>`;
 
     // =========================================================================
     // 5. พิมพ์ไฟล์ 02: คิดค่าตอบแทน (A4 แนวนอน - เต็มหน้ากระดาษก่อนขึ้นหน้าใหม่ + แสดงยอดรวม)
@@ -1928,7 +2118,6 @@
             <div class="footer-sum">
                 รวมยอดคิดค่าตอบแทน ${formatNum(sumAllComp)} บาท (${thaiBahtText(sumAllComp)})
             </div>
-            ${PRINT_TRIGGER_SCRIPT}
         </body>
         </html>`;
 
@@ -2029,13 +2218,14 @@
                     </tr>
                 </tbody>
             </table>
-            ${PRINT_TRIGGER_SCRIPT}
         </body>
         </html>`;
 
         openPrintWindow(html);
     }
 
+    // เปิดหน้าต่างพิมพ์ แล้วสั่งพิมพ์จากหน้าหลักหลังฟอนต์ Sarabun โหลดเสร็จ (มีตัวกันค้าง)
+    // (ไม่ใช้สคริปต์ inline ในหน้าต่างพิมพ์ เพราะ CSP ไม่อนุญาต 'unsafe-inline')
     function openPrintWindow(htmlContent) {
         const win = window.open('', '_blank', 'width=1000,height=700');
         if (!win) {
@@ -2045,11 +2235,133 @@
         win.document.open();
         win.document.write(htmlContent);
         win.document.close();
+
+        let printed = false;
+        let fallbackTimer = null;
+        const doPrint = () => {
+            if (printed) return;
+            printed = true;
+            clearTimeout(fallbackTimer);
+            try {
+                win.focus();
+                win.print();
+            } catch (err) {
+                console.warn('Print notice:', err);
+            }
+        };
+        fallbackTimer = setTimeout(doPrint, 3000);
+
+        const afterLoad = () => {
+            try {
+                const fonts = win.document.fonts;
+                if (fonts && fonts.ready) {
+                    fonts.ready.then(doPrint, doPrint);
+                } else {
+                    doPrint();
+                }
+            } catch (err) {
+                doPrint();
+            }
+        };
+
+        if (win.document.readyState === 'complete') {
+            afterLoad();
+        } else {
+            win.addEventListener('load', afterLoad, { once: true });
+        }
+    }
+
+    // =========================================================================
+    // 7. ผูก Event ทั้งหมด (แทน onclick / onsubmit / oninput แบบ inline เดิม)
+    // =========================================================================
+    function bindEvents() {
+        // ซ่อนโลโก้เมื่อโหลดรูปไม่สำเร็จ (แทน onerror แบบ inline)
+        document.querySelectorAll('img.js-logo').forEach(img => {
+            const hide = () => { img.style.display = 'none'; };
+            if (img.complete && img.naturalWidth === 0) hide();
+            else img.addEventListener('error', hide, { once: true });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', doLogin);
+        document.getElementById('logoutBtn').addEventListener('click', () => logout());
+
+        [1, 2, 3].forEach(i => {
+            document.getElementById(`tab${i}`).addEventListener('click', () => switchTab(i));
+        });
+
+        document.getElementById('bookForm').addEventListener('submit', saveBook);
+        document.getElementById('qty').addEventListener('input', calcForm);
+        document.getElementById('price').addEventListener('input', calcForm);
+        document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
+        document.getElementById('refreshBtn').addEventListener('click', () => fetchBooksFromDB(true));
+
+        // ปุ่มแก้ไข/ลบในตาราง (Event Delegation)
+        document.getElementById('tbodySaved').addEventListener('click', (ev) => {
+            const btn = ev.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = Number(btn.dataset.id);
+            if (!Number.isFinite(id)) return;
+            if (btn.dataset.action === 'edit') editBook(id);
+            else if (btn.dataset.action === 'delete') delBook(id, btn);
+        });
+
+        // ปุ่มเปลี่ยนหน้า (Event Delegation)
+        const bindPager = (elId, fn) => {
+            document.getElementById(elId).addEventListener('click', (ev) => {
+                const btn = ev.target.closest('button[data-page]');
+                if (!btn || btn.disabled) return;
+                const page = parseInt(btn.dataset.page, 10);
+                if (!isNaN(page)) fn(page);
+            });
+        };
+        bindPager('pageBtns', goToPage);
+        bindPager('pageBtns2', goToPage2);
+        bindPager('pageBtns3', goToPage3);
+
+        document.getElementById('startDate1').addEventListener('change', () => syncDates(1));
+        document.getElementById('endDate1').addEventListener('change', () => syncDates(1));
+        document.getElementById('startDate2').addEventListener('change', () => syncDates(2));
+        document.getElementById('endDate2').addEventListener('change', () => syncDates(2));
+        document.querySelectorAll('.js-clear-dates').forEach(btn => btn.addEventListener('click', clearDates));
+
+        document.getElementById('printDoc03Btn').addEventListener('click', printDoc03);
+        document.getElementById('printDoc02Btn').addEventListener('click', printDoc02);
+
+        // ช่องร้อยละ: หน่วงการวาดตารางขณะพิมพ์ 250ms และปรับค่าให้อยู่ในช่วง 0-100 เมื่อออกจากช่อง
+        let pctTimer = null;
+        const percentInput = document.getElementById('percentInput');
+        percentInput.addEventListener('input', () => {
+            clearTimeout(pctTimer);
+            pctTimer = setTimeout(renderCompTable, 250);
+        });
+        percentInput.addEventListener('change', () => {
+            clearTimeout(pctTimer);
+            clampPercentInput();
+        });
+
+        // บันทึกเวลาการใช้งานล่าสุด สำหรับออกจากระบบอัตโนมัติ
+        ['click', 'keydown', 'mousemove', 'touchstart', 'scroll'].forEach(evName => {
+            document.addEventListener(evName, markActivity, { passive: true, capture: true });
+        });
+
+        // ติดตามสถานะ Session อัตโนมัติ (กลับหน้าล็อกอินเองเมื่อ session หมดอายุหรือออกจากระบบ)
+        if (supabaseClient) {
+            supabaseClient.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_OUT' || (!session && currentAdmin)) {
+                    if (currentAdmin) {
+                        resetToLoginScreen();
+                    }
+                }
+            });
+        }
     }
 
     // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    bindEvents();
     calcForm();
     initAuthSession();
+})();
+
 </script>
 
 </body>
