@@ -3,16 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vz/uyTVb9COK0V3+NqcfOko4Be2ULVoC7PuV4QjsfDY=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5+48sCxVa5F3P+SFc9Qjy0AbvlkCLP79oTcCQkPrzps=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
     <meta name="referrer" content="strict-origin-when-cross-origin">
+    <!-- หน้าสำหรับผู้ดูแลระบบ: ไม่ให้ search engine เก็บหน้านี้ -->
+    <meta name="robots" content="noindex, nofollow">
     <title>TextCalc - ระบบจัดเก็บรายการหนังสือและคิดค่าตอบแทน</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="preconnect" href="https://iaqtzbkjpbwrwwgabnzy.supabase.co">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- โหลด Supabase JS SDK v2 (ล็อกเวอร์ชัน) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+    <!-- โหลด Supabase JS SDK v2 (ล็อกเวอร์ชัน + CSP อนุญาตเฉพาะไฟล์นี้)
+         เพิ่มความปลอดภัย (SRI): ใส่ integrity="sha384-ค่าที่คำนวณได้" ในแท็กด้านล่าง
+         คำนวณค่า: curl -s https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2 | openssl dgst -sha384 -binary | openssl base64 -A -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
         body { background-color: #f1f5f9; margin: 0; color: #1e293b; }
@@ -151,6 +155,14 @@
         .btn-p02:hover { background: #047857; }
         .btn-p03 { background: #d97706; color: white; }
         .btn-p03:hover { background: #b45309; }
+        .btn-p04 { background: #7c3aed; color: white; }
+        .btn-p04:hover { background: #6d28d9; }
+
+        /* แท็บออกเลขที่ใบเสร็จ: ช่องเลือกรายการ */
+        .sel-table input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #2563eb; }
+        .receipt-table input[type="checkbox"] { accent-color: #7c3aed; }
+        .receipt-sel-info { font-size: 13px; color: #475569; font-weight: 600; margin: 4px 0 0; }
+        .receipt-note { font-size: 13px; color: #64748b; margin: -4px 0 12px; }
 
         /* Vector SVG Icon Buttons (ใบเสร็จ, สลิป, แก้ไข, ลบ) */
         .svg-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease; }
@@ -169,6 +181,9 @@
 
         .svg-del { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
         .svg-del:hover:not(:disabled) { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+
+        .svg-print { background: #f5f3ff; color: #7c3aed; border-color: #ddd6fe; }
+        .svg-print:hover:not(:disabled) { background: #7c3aed; color: #ffffff; border-color: #7c3aed; }
 
         .action-group { display: flex; gap: 6px; justify-content: center; align-items: center; }
 
@@ -227,10 +242,12 @@
             /* ปรับ Layout ตารางทั้ง 3 หน้าให้สวยงามพอดีกับหน้าจอ Tablet แนวตั้ง */
             .saved-table,
             .booklist-table,
-            .comp-table {
+            .comp-table,
+            .receipt-table {
                 table-layout: fixed;
                 width: 100%;
             }
+            .receipt-table th, .receipt-table td,
             .saved-table th, .saved-table td,
             .booklist-table th, .booklist-table td,
             .comp-table th, .comp-table td {
@@ -250,7 +267,7 @@
             .saved-table th:nth-child(1),
             .saved-table td:nth-child(1) { width: 9%; white-space: nowrap; } /* ลำดับ */
             .saved-table th:nth-child(2),
-            .saved-table td:nth-child(2) { width: 51%; line-height: 1.4; } /* รายการหนังสือ/ตำราเรียน */
+            .saved-table td:nth-child(2) { width: 45%; line-height: 1.4; } /* รายการหนังสือ/ตำราเรียน */
             .saved-table th:nth-child(3),
             .saved-table td:nth-child(3) { width: 12%; } /* สถานะ */
             .saved-table th:nth-child(6),
@@ -258,43 +275,63 @@
             .saved-table th:nth-child(7),
             .saved-table td:nth-child(7) { width: 8%; white-space: nowrap; } /* สลิป */
             .saved-table th:nth-child(8),
-            .saved-table td:nth-child(8) { width: 12%; } /* จัดการ */
+            .saved-table td:nth-child(8) { width: 18%; } /* จัดการ */
 
             /* 3. ภาพ B: ตารางหน้าสรุปรายการหนังสือ (ซ่อน ชื่อผู้แต่ง, เลขที่ใบเสร็จ, วันที่โอน) */
-            .booklist-table th:nth-child(3),
-            .booklist-table td:nth-child(3),
-            .booklist-table th:nth-child(5),
-            .booklist-table td:nth-child(5),
+            .booklist-table th:nth-child(4),
+            .booklist-table td:nth-child(4),
             .booklist-table th:nth-child(6),
-            .booklist-table td:nth-child(6) {
+            .booklist-table td:nth-child(6),
+            .booklist-table th:nth-child(7),
+            .booklist-table td:nth-child(7) {
                 display: none !important;
             }
             .booklist-table th:nth-child(1),
-            .booklist-table td:nth-child(1) { width: 10%; white-space: nowrap; } /* ลำดับ */
+            .booklist-table td:nth-child(1) { width: 7%; } /* เลือก */
             .booklist-table th:nth-child(2),
-            .booklist-table td:nth-child(2) { width: 58%; line-height: 1.4; } /* รายการหนังสือ/ตำราเรียน */
-            .booklist-table th:nth-child(4),
-            .booklist-table td:nth-child(4) { width: 14%; } /* สถานะ */
-            .booklist-table th:nth-child(7),
-            .booklist-table td:nth-child(7) { width: 18%; } /* จำนวนเงิน */
+            .booklist-table td:nth-child(2) { width: 9%; white-space: nowrap; } /* ลำดับ */
+            .booklist-table th:nth-child(3),
+            .booklist-table td:nth-child(3) { width: 52%; line-height: 1.4; } /* รายการหนังสือ/ตำราเรียน */
+            .booklist-table th:nth-child(5),
+            .booklist-table td:nth-child(5) { width: 14%; } /* สถานะ */
+            .booklist-table th:nth-child(8),
+            .booklist-table td:nth-child(8) { width: 18%; } /* จำนวนเงิน */
 
             /* 4. ภาพ C: ตารางหน้าสรุปค่าตอบแทนอาจารย์ (ซ่อน ชื่อผู้แต่ง) */
-            .comp-table th:nth-child(3),
-            .comp-table td:nth-child(3) {
+            .comp-table th:nth-child(4),
+            .comp-table td:nth-child(4) {
                 display: none !important;
             }
             .comp-table th:nth-child(1),
-            .comp-table td:nth-child(1) { width: 8%; white-space: nowrap; } /* ลำดับ */
+            .comp-table td:nth-child(1) { width: 6%; } /* เลือก */
             .comp-table th:nth-child(2),
-            .comp-table td:nth-child(2) { width: 42%; line-height: 1.4; } /* รายชื่อหนังสือ/ตำราเรียน */
-            .comp-table th:nth-child(4),
-            .comp-table td:nth-child(4) { width: 11%; } /* จำนวน (เล่ม) */
+            .comp-table td:nth-child(2) { width: 7%; white-space: nowrap; } /* ลำดับ */
+            .comp-table th:nth-child(3),
+            .comp-table td:nth-child(3) { width: 37%; line-height: 1.4; } /* รายชื่อหนังสือ/ตำราเรียน */
             .comp-table th:nth-child(5),
-            .comp-table td:nth-child(5) { width: 12%; } /* ราคา */
+            .comp-table td:nth-child(5) { width: 10%; } /* จำนวน (เล่ม) */
             .comp-table th:nth-child(6),
-            .comp-table td:nth-child(6) { width: 13%; } /* จำนวนเงิน */
+            .comp-table td:nth-child(6) { width: 12%; } /* ราคา */
             .comp-table th:nth-child(7),
-            .comp-table td:nth-child(7) { width: 14%; } /* ค่าตอบแทน (30%) */
+            .comp-table td:nth-child(7) { width: 13%; } /* จำนวนเงิน */
+            .comp-table th:nth-child(8),
+            .comp-table td:nth-child(8) { width: 15%; } /* ค่าตอบแทน (30%) */
+
+            /* 5. ตารางหน้าออกเลขที่ใบเสร็จ (แสดงครบทุกคอลัมน์) */
+            .receipt-table th:nth-child(1),
+            .receipt-table td:nth-child(1) { width: 6%; } /* เลือก */
+            .receipt-table th:nth-child(2),
+            .receipt-table td:nth-child(2) { width: 8%; white-space: nowrap; } /* ลำดับ */
+            .receipt-table th:nth-child(3),
+            .receipt-table td:nth-child(3) { width: 22%; line-height: 1.4; } /* ชื่อผู้โอนเงิน */
+            .receipt-table th:nth-child(4),
+            .receipt-table td:nth-child(4) { width: 31%; line-height: 1.4; } /* รายการ */
+            .receipt-table th:nth-child(5),
+            .receipt-table td:nth-child(5) { width: 10%; } /* สถานะ */
+            .receipt-table th:nth-child(6),
+            .receipt-table td:nth-child(6) { width: 11%; } /* วันที่โอน */
+            .receipt-table th:nth-child(7),
+            .receipt-table td:nth-child(7) { width: 12%; } /* จำนวนเงิน */
         }
 
         /* ========================================================================= */
@@ -375,8 +412,9 @@
             }
             .tab-btn {
                 flex: 1;
-                padding: 10px 4px;
-                font-size: 12px;
+                min-width: 0;
+                padding: 10px 2px;
+                font-size: 11.5px;
                 text-align: center;
                 white-space: nowrap;
                 overflow: hidden;
@@ -406,15 +444,15 @@
                 overflow-wrap: break-word;
             }
             .saved-table th:nth-child(1),
-            .saved-table td:nth-child(1) { width: 13%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
+            .saved-table td:nth-child(1) { width: 12%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
             .saved-table th:nth-child(2),
-            .saved-table td:nth-child(2) { width: 45%; line-height: 1.35; } /* รายการ */
+            .saved-table td:nth-child(2) { width: 38%; line-height: 1.35; } /* รายการ */
             .saved-table th:nth-child(6),
             .saved-table td:nth-child(6) { width: 11%; white-space: nowrap; } /* ใบเสร็จ */
             .saved-table th:nth-child(7),
             .saved-table td:nth-child(7) { width: 11%; white-space: nowrap; } /* สลิป */
             .saved-table th:nth-child(8),
-            .saved-table td:nth-child(8) { width: 20%; } /* จัดการ */
+            .saved-table td:nth-child(8) { width: 28%; } /* จัดการ */
 
             .saved-table .svg-btn {
                 width: 27px;
@@ -491,16 +529,19 @@
                 overflow-wrap: break-word;
             }
             .booklist-table th:nth-child(1),
-            .booklist-table td:nth-child(1) { width: 14%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
+            .booklist-table td:nth-child(1) { width: 9%; } /* เลือก */
             .booklist-table th:nth-child(2),
-            .booklist-table td:nth-child(2) { width: 46%; line-height: 1.35; } /* รายการ */
-            .booklist-table th:nth-child(4),
-            .booklist-table td:nth-child(4) { width: 17%; } /* สถานะ */
-            .booklist-table th:nth-child(7),
-            .booklist-table td:nth-child(7) { width: 23%; font-size: 11.5px; } /* จำนวนเงิน */
+            .booklist-table td:nth-child(2) { width: 12%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
+            .booklist-table th:nth-child(3),
+            .booklist-table td:nth-child(3) { width: 40%; line-height: 1.35; } /* รายการ */
+            .booklist-table th:nth-child(5),
+            .booklist-table td:nth-child(5) { width: 18%; } /* สถานะ */
+            .booklist-table th:nth-child(8),
+            .booklist-table td:nth-child(8) { width: 21%; font-size: 11.5px; } /* จำนวนเงิน */
 
             .booklist-table .badge {
-                padding: 2px 5px;
+                white-space: nowrap;
+                padding: 2px 4px;
                 font-size: 10.5px;
             }
 
@@ -520,17 +561,50 @@
                 overflow-wrap: break-word;
             }
             .comp-table th:nth-child(1),
-            .comp-table td:nth-child(1) { width: 13%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
+            .comp-table td:nth-child(1) { width: 9%; } /* เลือก */
             .comp-table th:nth-child(2),
-            .comp-table td:nth-child(2) { width: 28%; line-height: 1.3; text-align: left; padding-left: 4px; } /* รายการ */
-            .comp-table th:nth-child(4),
-            .comp-table td:nth-child(4) { width: 10%; } /* เล่ม */
+            .comp-table td:nth-child(2) { width: 11%; white-space: nowrap; } /* ลำดับ - แถวเดียว */
+            .comp-table th:nth-child(3),
+            .comp-table td:nth-child(3) { width: 36%; line-height: 1.3; text-align: left; padding-left: 4px; } /* รายการ */
             .comp-table th:nth-child(5),
-            .comp-table td:nth-child(5) { width: 15%; } /* ราคา */
-            .comp-table th:nth-child(6),
-            .comp-table td:nth-child(6) { width: 17%; } /* จำนวนเงิน */
+            .comp-table td:nth-child(5) { width: 10%; } /* เล่ม */
+            /* คอลัมน์ 6 ราคา: ซ่อนในมือถือ (mobile-hide-col) */
             .comp-table th:nth-child(7),
-            .comp-table td:nth-child(7) { width: 17%; } /* ค่าตอบแทน */
+            .comp-table td:nth-child(7) { width: 17%; } /* จำนวนเงิน */
+            .comp-table th:nth-child(8),
+            .comp-table td:nth-child(8) { width: 17%; } /* ค่าตอบแทน */
+
+            /* --------------------------------------------------------------------- */
+            /* 4. ตารางหน้า "🧾 ออกเลข" (แสดง: เลือก, ลำดับ, รายการ, สถานะ, จำนวนเงิน)   */
+            /* --------------------------------------------------------------------- */
+            .receipt-table {
+                table-layout: fixed;
+                width: 100%;
+                margin-top: 8px;
+            }
+            .receipt-table th,
+            .receipt-table td {
+                padding: 8px 4px;
+                font-size: 12px;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+            }
+            .receipt-table th:nth-child(1),
+            .receipt-table td:nth-child(1) { width: 9%; } /* เลือก */
+            .receipt-table th:nth-child(2),
+            .receipt-table td:nth-child(2) { width: 12%; white-space: nowrap; } /* ลำดับ */
+            .receipt-table th:nth-child(4),
+            .receipt-table td:nth-child(4) { width: 39%; line-height: 1.35; } /* รายการ */
+            .receipt-table th:nth-child(5),
+            .receipt-table td:nth-child(5) { width: 18%; } /* สถานะ */
+            .receipt-table th:nth-child(7),
+            .receipt-table td:nth-child(7) { width: 22%; font-size: 11.5px; } /* จำนวนเงิน */
+            .receipt-table .badge {
+                white-space: nowrap;
+                padding: 2px 4px;
+                font-size: 10.5px;
+            }
+            .receipt-note { font-size: 12px; }
         }
     </style>
 </head>
@@ -608,9 +682,13 @@
                 <span class="desktop-only">📝 กรอกข้อมูลรายการ</span>
                 <span class="mobile-only">📝 กรอกข้อมูล</span>
             </button>
+            <button type="button" class="tab-btn" id="tab4" role="tab" aria-selected="false" aria-controls="view4">
+                <span class="desktop-only">🧾 ออกเลขที่ใบเสร็จ</span>
+                <span class="mobile-only">🧾 ออกเลข</span>
+            </button>
             <button type="button" class="tab-btn" id="tab2" role="tab" aria-selected="false" aria-controls="view2">
                 <span class="desktop-only">📋 สรุปรายการหนังสือ/ตำราเรียน</span>
-                <span class="mobile-only">📋 รายการหนังสือ</span>
+                <span class="mobile-only">📋 รายการ</span>
             </button>
             <button type="button" class="tab-btn" id="tab3" role="tab" aria-selected="false" aria-controls="view3">
                 <span class="desktop-only">💰 สรุปค่าตอบแทนอาจารย์</span>
@@ -695,7 +773,7 @@
                         <thead>
                             <tr>
                                 <th width="7%">ลำดับ</th>
-                                <th width="34%">
+                                <th width="30%">
                                     <span class="desktop-only">รายการหนังสือ/ตำราเรียน</span>
                                     <span class="mobile-only">รายการ</span>
                                 </th>
@@ -704,7 +782,7 @@
                                 <th width="11%" class="mobile-hide-col">วันที่โอน</th>
                                 <th width="8%">ใบเสร็จ</th>
                                 <th width="8%">สลิป</th>
-                                <th width="10%">จัดการ</th>
+                                <th width="14%">จัดการ</th>
                             </tr>
                         </thead>
                         <tbody id="tbodySaved"></tbody>
@@ -715,6 +793,57 @@
                 <div class="pagination-bar" id="paginationBar">
                     <div class="page-info" id="pageInfo"></div>
                     <div class="page-btns" id="pageBtns"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- หน้าออกเลขที่ใบเสร็จ: รายการที่ยังไม่มีเลขที่ใบเสร็จ & พิมพ์ใบขอออกเลข 04  -->
+        <!-- ===================================================================== -->
+        <div id="view4" class="hidden" role="tabpanel" aria-labelledby="tab4">
+            <div class="card">
+                <h2>🧾 ออกเลขที่ใบเสร็จรับเงิน</h2>
+                <p class="receipt-note">แสดงทุกรายการในระบบ ติ๊กเลือกรายการที่ต้องการขอออกเลขที่ใบเสร็จ แล้วกดปุ่มพิมพ์</p>
+
+                <div class="filter-bar">
+                    <div class="form-group">
+                        <label for="startDate4">ตั้งแต่วันที่</label>
+                        <input type="date" id="startDate4">
+                    </div>
+                    <div class="form-group">
+                        <label for="endDate4">ถึงวันที่</label>
+                        <input type="date" id="endDate4">
+                    </div>
+                    <button type="button" id="clearDates4Btn" class="btn-sm filter-balanced-btn" style="height: 36px;">แสดงทั้งหมด</button>
+                    <div class="filter-action-right">
+                        <button type="button" id="printDoc04Btn" class="btn btn-p04 filter-balanced-btn" title="แนะนำให้ใช้เบราว์เซอร์ Chrome หรือ Edge เพื่อการพิมพ์และจัดหน้าเอกสารที่สมบูรณ์ที่สุด">🖨️ ใบขอออกเลข</button>
+                    </div>
+                </div>
+                <div class="receipt-sel-info" id="receiptSelInfo"></div>
+
+                <div class="table-wrap">
+                    <table class="receipt-table sel-table">
+                        <thead>
+                            <tr>
+                                <th width="5%"><input type="checkbox" id="receiptSelectAll" title="เลือก/ไม่เลือกทั้งหมด" aria-label="เลือกทั้งหมด"></th>
+                                <th width="6%">ลำดับ</th>
+                                <th width="22%" class="mobile-hide-col">ชื่อผู้โอนเงิน</th>
+                                <th width="35%">
+                                    <span class="desktop-only">รายการหนังสือ/ตำราเรียน</span>
+                                    <span class="mobile-only">รายการ</span>
+                                </th>
+                                <th width="9%">สถานะ</th>
+                                <th width="11%" class="mobile-hide-col">วันที่โอน</th>
+                                <th width="12%">จำนวนเงิน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyReceipt"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-bar" id="paginationBar4">
+                    <div class="page-info" id="pageInfo4"></div>
+                    <div class="page-btns" id="pageBtns4"></div>
                 </div>
             </div>
         </div>
@@ -741,12 +870,15 @@
                     </div>
                 </div>
 
+                <div class="receipt-sel-info" id="bookSelInfo"></div>
+
                 <div class="table-wrap">
-                    <table class="booklist-table">
+                    <table class="booklist-table sel-table">
                         <thead>
                             <tr>
+                                <th width="5%"><input type="checkbox" id="bookSelectAll" title="เลือก/ไม่เลือกทั้งหมด" aria-label="เลือกทั้งหมด"></th>
                                 <th width="6%">ลำดับ</th>
-                                <th width="36%">
+                                <th width="33%">
                                     <span class="desktop-only">รายการหนังสือ/ตำราเรียน</span>
                                     <span class="mobile-only">รายการ</span>
                                 </th>
@@ -795,12 +927,15 @@
                     </div>
                 </div>
 
+                <div class="receipt-sel-info" id="compSelInfo"></div>
+
                 <div class="table-wrap">
-                    <table class="comp-table">
+                    <table class="comp-table sel-table">
                         <thead>
                             <tr>
+                                <th width="5%"><input type="checkbox" id="compSelectAll" title="เลือก/ไม่เลือกทั้งหมด" aria-label="เลือกทั้งหมด"></th>
                                 <th width="5%">ลำดับ</th>
-                                <th width="32%">
+                                <th width="28%">
                                     <span class="desktop-only">รายชื่อหนังสือ/ตำราเรียน</span>
                                     <span class="mobile-only">รายการ</span>
                                 </th>
@@ -809,7 +944,7 @@
                                     <span class="desktop-only">จำนวน (เล่ม)</span>
                                     <span class="mobile-only">เล่ม</span>
                                 </th>
-                                <th width="10%">ราคา</th>
+                                <th width="10%" class="mobile-hide-col">ราคา</th>
                                 <th width="12%">จำนวนเงิน</th>
                                 <th width="13%">
                                     <span class="desktop-only">ค่าตอบแทน<br>(<span id="pctLabel">30</span>%)</span>
@@ -839,7 +974,8 @@
 
 <script>
 // =========================================================================
-// TextCalc - app.js (แยกสคริปต์ออกจาก index.html เพื่อให้ CSP ไม่ต้องใช้ 'unsafe-inline')
+// TextCalc - สคริปต์หลัก (ฝังในหน้า อนุญาตผ่านค่า sha256 ใน CSP แทน 'unsafe-inline')
+// ⚠️ แก้โค้ดในแท็ก <script> นี้แม้แต่ตัวอักษรเดียว ต้องคำนวณค่า sha256 ใน CSP ใหม่ ไม่อย่างนั้นสคริปต์จะไม่ทำงาน
 // =========================================================================
 (function () {
     'use strict';
@@ -943,6 +1079,14 @@
         document.getElementById('pageBtns2').innerHTML = '';
         document.getElementById('pageInfo3').innerText = '';
         document.getElementById('pageBtns3').innerHTML = '';
+        document.getElementById('tbodyReceipt').innerHTML = '';
+        document.getElementById('pageInfo4').innerText = '';
+        document.getElementById('pageBtns4').innerHTML = '';
+        Object.values(selections).forEach(sel => {
+            sel.excluded.clear();
+            document.getElementById(sel.infoId).innerText = '';
+        });
+        receiptCache = { key: null, list: [] };
 
         document.getElementById('emailInput').value = '';
         document.getElementById('passInput').value = '';
@@ -1191,6 +1335,22 @@
     const rowsPerPage2 = 30;
     const rowsPerPage3 = 30;
 
+    // แท็บออกเลขที่ใบเสร็จ: หน้าปัจจุบัน, แคชรายการ และรายการที่ผู้ใช้ "ไม่เลือก" (ค่าเริ่มต้น = เลือกทุกรายการ)
+    let currentPage4 = 1;
+    const rowsPerPage4 = 30;
+    let receiptCache = { key: null, list: [] };
+    // จำนวนแถวขั้นต่ำในเอกสารพิมพ์ทุกฉบับ (เติมแถวว่างให้ครบ ถ้ามีรายการน้อยกว่านี้)
+    const PRINT_MIN_ROWS = 8;
+    // จำนวนแถวท้ายตารางที่ให้อยู่หน้าเดียวกับแถว "รวม" และช่องลงชื่อผู้จัดทำ
+    const PRINT_KEEP_LAST_ROWS = 2;
+
+    // ช่องเลือกรายการของ 3 แท็บ (แยกกันอิสระ): เก็บ id ที่ "ไม่เลือก" ค่าเริ่มต้น = เลือกทุกรายการ
+    const selections = {
+        book:    { excluded: new Set(), getList: () => getFilteredBooks(),       selectAllId: 'bookSelectAll',    infoId: 'bookSelInfo',    tbodyId: 'tbodyBookList', render: () => renderBookListTable() },
+        comp:    { excluded: new Set(), getList: () => getFilteredBooks(),       selectAllId: 'compSelectAll',    infoId: 'compSelInfo',    tbodyId: 'tbodyComp',     render: () => renderCompTable() },
+        receipt: { excluded: new Set(), getList: () => getReceiptPendingBooks(), selectAllId: 'receiptSelectAll', infoId: 'receiptSelInfo', tbodyId: 'tbodyReceipt',  render: () => renderReceiptTable() }
+    };
+
     // แปลงชนิดข้อมูล numeric ให้เป็น Number เพื่อความแม่นยำในการคำนวณ
     function normalizeRow(row) {
         return {
@@ -1280,8 +1440,9 @@
     function renderLoadingState() {
         const loadingRow = (cols) => `<tr><td colspan="${cols}" class="text-center loading-text" style="padding:20px;">⏳ กำลังโหลดข้อมูลจากฐานข้อมูล Supabase...</td></tr>`;
         document.getElementById('tbodySaved').innerHTML = loadingRow(8);
-        document.getElementById('tbodyBookList').innerHTML = loadingRow(7);
-        document.getElementById('tbodyComp').innerHTML = loadingRow(7);
+        document.getElementById('tbodyBookList').innerHTML = loadingRow(8);
+        document.getElementById('tbodyComp').innerHTML = loadingRow(8);
+        document.getElementById('tbodyReceipt').innerHTML = loadingRow(7);
     }
 
     // ไอคอน SVG คมชัดสำหรับ ใบเสร็จ, สลิป, แก้ไข และ ลบ
@@ -1305,6 +1466,13 @@
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
         </svg>`;
 
+    const SVG_PRINT_ICON = `
+        <svg viewBox="0 0 24 24">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>`;
+
     const SVG_DEL_ICON = `
         <svg viewBox="0 0 24 24">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -1318,7 +1486,7 @@
     // =========================================================================
     function switchTab(num) {
         activeTab = num;
-        [1, 2, 3].forEach(i => {
+        [1, 2, 3, 4].forEach(i => {
             const tabBtn = document.getElementById(`tab${i}`);
             tabBtn.classList.toggle('active', num === i);
             tabBtn.setAttribute('aria-selected', num === i ? 'true' : 'false');
@@ -1575,6 +1743,11 @@
         renderCompTable();
     }
 
+    function goToPage4(page) {
+        currentPage4 = page;
+        renderReceiptTable();
+    }
+
     // ฟังก์ชันแบ่งหน้าตัวเดียวกันทั้ง 3 ตาราง พร้อมย่อปุ่มเลขหน้าแบบ 1 ... 4 5 6 ... 50
     function buildPaginationUI(infoEl, btnsEl, itemsList, currPage, perPage) {
         const totalItems = itemsList.length;
@@ -1665,9 +1838,10 @@
         return list;
     }
 
-    // ดึงรายการที่กรองแล้วสำหรับพิมพ์เอกสาร (เรียงจากเก่าไปใหม่)
-    function getFilteredBooksForPrint() {
-        const list = getFilteredBooks().slice();
+    // ดึงรายการที่ "เลือกไว้" ของแท็บนั้นสำหรับพิมพ์เอกสาร (เรียงตามวันที่โอนจากเก่าไปใหม่)
+    function getSelectedForPrint(key) {
+        const sel = selections[key];
+        const list = sel.getList().filter(b => !sel.excluded.has(b.id));
         list.sort((a, b) => {
             const da = a.transferDate || '';
             const db = b.transferDate || '';
@@ -1679,6 +1853,97 @@
             return a.id - b.id;
         });
         return list;
+    }
+
+    // ช่องติ๊กของแต่ละแถว
+    function selCheckboxCell(key, b) {
+        const checked = selections[key].excluded.has(b.id) ? '' : 'checked';
+        return `<td class="text-center"><input type="checkbox" class="js-row-check" data-sel="${key}" data-id="${Number(b.id)}" ${checked} aria-label="เลือกรายการลำดับ ${b.seqNo}"></td>`;
+    }
+
+    // อัปเดตช่อง "เลือกทั้งหมด" และข้อความจำนวนที่เลือกของแท็บนั้น
+    function updateSelectionUI(key) {
+        const sel = selections[key];
+        const list = sel.getList();
+        const selectAll = document.getElementById(sel.selectAllId);
+        const info = document.getElementById(sel.infoId);
+        const selectedCount = list.reduce((n, b) => n + (sel.excluded.has(b.id) ? 0 : 1), 0);
+
+        selectAll.disabled = list.length === 0;
+        selectAll.checked = list.length > 0 && selectedCount === list.length;
+        selectAll.indeterminate = selectedCount > 0 && selectedCount < list.length;
+        info.innerText = list.length > 0 ? `เลือกพิมพ์แล้ว ${selectedCount} จาก ${list.length} รายการ` : '';
+    }
+
+    // แท็บออกเลขที่ใบเสร็จ: ทุกรายการ กรองตามช่วงวันที่โอนของแท็บนี้ (เรียงจากใหม่ไปเก่า)
+    // หมายเหตุ: ผลลัพธ์เป็นแคชที่ใช้ร่วมกัน ห้ามแก้ไขอาร์เรย์โดยตรง
+    function getReceiptPendingBooks() {
+        const s = document.getElementById('startDate4').value;
+        const e = document.getElementById('endDate4').value;
+        const key = `${dataVersion}|${s}|${e}`;
+        if (receiptCache.key === key) return receiptCache.list;
+
+        const list = [];
+        for (let i = books.length - 1; i >= 0; i--) {
+            const b = books[i];
+            if (s || e) {
+                if (!b.transferDate) continue;
+                if (s && b.transferDate < s) continue;
+                if (e && b.transferDate > e) continue;
+            }
+            list.push(b);
+        }
+        receiptCache = { key, list };
+        return list;
+    }
+
+    // Render ตารางหน้าออกเลขที่ใบเสร็จ
+    function renderReceiptTable() {
+        if (isLoadingData) return;
+        const list = getReceiptPendingBooks();
+        const tbody = document.getElementById('tbodyReceipt');
+        const pageInfo4 = document.getElementById('pageInfo4');
+        const pageBtns4 = document.getElementById('pageBtns4');
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
+            pageInfo4.innerText = '';
+            pageBtns4.innerHTML = '';
+            updateSelectionUI('receipt');
+            return;
+        }
+
+        const totalPages4 = Math.ceil(list.length / rowsPerPage4);
+        if (currentPage4 > totalPages4) currentPage4 = totalPages4;
+        if (currentPage4 < 1) currentPage4 = 1;
+
+        const start4 = (currentPage4 - 1) * rowsPerPage4;
+        const end4 = Math.min(start4 + rowsPerPage4, list.length);
+
+        let rowsHtml = '';
+        list.slice(start4, end4).forEach((b) => {
+            rowsHtml += `
+                <tr>
+                    ${selCheckboxCell('receipt', b)}
+                    <td class="text-center">${b.seqNo}</td>
+                    <td class="mobile-hide-col">${escapeHtml(b.author)}</td>
+                    <td>${escapeHtml(b.title)}</td>
+                    <td class="text-center"><span class="badge ${b.status === 'Paid' ? 'paid' : 'pending'}">${escapeHtml(b.status)}</span></td>
+                    <td class="text-center mobile-hide-col">${escapeHtml(formatThaiDate(b.transferDate))}</td>
+                    <td class="text-center col-bold">${formatNum(b.total)}</td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = rowsHtml;
+        buildPaginationUI(pageInfo4, pageBtns4, list, currentPage4, rowsPerPage4);
+        updateSelectionUI('receipt');
+    }
+
+    function clearDates4() {
+        document.getElementById('startDate4').value = '';
+        document.getElementById('endDate4').value = '';
+        currentPage4 = 1;
+        renderReceiptTable();
     }
 
     // ฟังก์ชันสร้างตารางส่วนที่ 2 (เรียงลำดับจากมากไปหาน้อย + หน้าละ 30 รายการ + คอลัมน์จัดการ แก้ไข/ลบ)
@@ -1721,8 +1986,14 @@
                 ? `<a href="${safeSlipUrl}" target="_blank" rel="noopener noreferrer" class="svg-btn svg-slip" title="ดาวน์โหลดสลิปการโอนเงิน">${SVG_SLIP_ICON}</a>`
                 : `<span style="color:#94a3b8;">-</span>`;
 
+            const canPrintEvidence = !!(extractDriveFileId(b.receiptLink) || extractDriveFileId(b.slipLink));
+            const printBtn = canPrintEvidence
+                ? `<button type="button" class="svg-btn svg-print" title="พิมพ์ใบเสร็จ/สลิป (หน้าละ 1 ใบ กึ่งกลาง A4)" data-action="print-evidence" data-id="${safeId}">${SVG_PRINT_ICON}</button>`
+                : `<button type="button" class="svg-btn svg-print" title="ไม่มีไฟล์ Google Drive ให้พิมพ์" disabled>${SVG_PRINT_ICON}</button>`;
+
             const actionCell = `
                 <div class="action-group">
+                    ${printBtn}
                     <button type="button" class="svg-btn svg-edit" title="แก้ไขรายการ" data-action="edit" data-id="${safeId}">${SVG_EDIT_ICON}</button>
                     <button type="button" class="svg-btn svg-del" title="ลบรายการ" data-action="delete" data-id="${safeId}">${SVG_DEL_ICON}</button>
                 </div>
@@ -1767,6 +2038,7 @@
             pageItems2.forEach((b) => {
                 rowsHtml += `
                     <tr>
+                        ${selCheckboxCell('book', b)}
                         <td class="text-center">${b.seqNo}</td>
                         <td>${escapeHtml(b.title)}</td>
                         <td class="mobile-hide-col">${escapeHtml(b.author)}</td>
@@ -1780,10 +2052,11 @@
             tbodyBookList.innerHTML = rowsHtml;
             buildPaginationUI(pageInfo2, pageBtns2, filtered, currentPage2, rowsPerPage2);
         } else {
-            tbodyBookList.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
+            tbodyBookList.innerHTML = `<tr><td colspan="8" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
             pageInfo2.innerText = '';
             pageBtns2.innerHTML = '';
         }
+        updateSelectionUI('book');
     }
 
     // Render ตารางหน้า 3: คิดค่าตอบแทน
@@ -1811,11 +2084,12 @@
                 const comp = roundMoney(b.total * (pct / 100));
                 rowsHtml += `
                     <tr>
+                        ${selCheckboxCell('comp', b)}
                         <td class="text-center">${b.seqNo}</td>
                         <td>${escapeHtml(b.title)}</td>
                         <td class="mobile-hide-col">${escapeHtml(b.author)}</td>
                         <td class="text-center">${b.qty}</td>
-                        <td class="text-center">${formatNum(b.price)}</td>
+                        <td class="text-center mobile-hide-col">${formatNum(b.price)}</td>
                         <td class="text-center col-bold">${formatNum(b.total)}</td>
                         <td class="text-center col-bold" style="color:#059669;">${formatNum(comp)}</td>
                     </tr>
@@ -1824,10 +2098,11 @@
             tbodyComp.innerHTML = rowsHtml;
             buildPaginationUI(pageInfo3, pageBtns3, filtered, currentPage3, rowsPerPage3);
         } else {
-            tbodyComp.innerHTML = `<tr><td colspan="7" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
+            tbodyComp.innerHTML = `<tr><td colspan="8" class="text-center" style="color:#64748b;">ไม่พบรายการในช่วงวันที่ที่เลือก</td></tr>`;
             pageInfo3.innerText = '';
             pageBtns3.innerHTML = '';
         }
+        updateSelectionUI('comp');
     }
 
     // วาดเฉพาะตารางของแท็บที่กำลังเปิดอยู่ (แท็บอื่นจะวาดเมื่อสลับไป)
@@ -1836,6 +2111,7 @@
         if (activeTab === 1) renderSavedTable();
         else if (activeTab === 2) renderBookListTable();
         else if (activeTab === 3) renderCompTable();
+        else if (activeTab === 4) renderReceiptTable();
     }
 
     // =========================================================================
@@ -1991,58 +2267,34 @@
     }
 
     // =========================================================================
-    // 5. พิมพ์ไฟล์ 02: คิดค่าตอบแทน (A4 แนวนอน - เต็มหน้ากระดาษก่อนขึ้นหน้าใหม่ + แสดงยอดรวม)
+    // 5. ส่วนกลางของเอกสารพิมพ์ทั้ง 3 ฉบับ: ช่องลงชื่อผู้จัดทำ, แถวว่างขั้นต่ำ, ท้ายตารางไม่แยกหน้า
     // =========================================================================
-    function printDoc02() {
-        const list = getFilteredBooksForPrint();
-        if (list.length === 0) return alert('ไม่มีข้อมูลในช่วงวันที่ที่เลือก');
+    // ชื่อผู้จัดทำ: เก็บแบบเข้ารหัสอย่างง่าย ไม่ให้เห็นเป็นข้อความในซอร์สโค้ด (ถอดรหัสเฉพาะตอนสร้างเอกสารพิมพ์)
+    const PREPARER_CODE = [3696, 3682, 3664, 3688, 3662, 3688, 122, 3611, 3662, 3677, 3703, 3694, 3651, 3661, 3709, 3691, 3656, 3651, 3606];
+    function decodePreparer() {
+        return String.fromCharCode.apply(null, PREPARER_CODE.map(c => c ^ 0x5A));
+    }
 
-        const pct = getCompPercent();
-        const dateHeader = getDateRangeHeader();
+    // ตรวจรายการก่อนพิมพ์: แจ้งเตือนถ้าไม่มีข้อมูล หรือไม่ได้เลือกรายการใดเลย
+    function getPrintListOrAlert(key) {
+        if (selections[key].getList().length === 0) {
+            alert('ไม่มีข้อมูลในช่วงวันที่ที่เลือก');
+            return null;
+        }
+        const list = getSelectedForPrint(key);
+        if (list.length === 0) {
+            alert('กรุณาติ๊กเลือกรายการที่ต้องการพิมพ์อย่างน้อย 1 รายการ');
+            return null;
+        }
+        return list;
+    }
 
-        let rowsHtml = '';
-        let sumAllTotal = 0, sumAllComp = 0;
-
-        list.forEach((item, idx) => {
-            const rowTotal = roundMoney(item.total);
-            const comp = roundMoney(rowTotal * (pct / 100));
-            sumAllTotal = roundMoney(sumAllTotal + rowTotal);
-            sumAllComp = roundMoney(sumAllComp + comp);
-            const pVal = splitBahtSatang(item.price);
-            const tVal = splitBahtSatang(rowTotal);
-            const cVal = splitBahtSatang(comp);
-
-            rowsHtml += `
-                <tr>
-                    <td class="center">${idx + 1}</td>
-                    <td>${escapeHtml(item.title)}</td>
-                    <td>${escapeHtml(item.author)}</td>
-                    <td class="center">${item.qty}</td>
-                    <td class="center">${pVal.baht}</td>
-                    <td class="center">${pVal.satang}</td>
-                    <td class="center">${tVal.baht}</td>
-                    <td class="center">${tVal.satang}</td>
-                    <td class="center">${pct}%</td>
-                    <td class="center">${cVal.baht}</td>
-                    <td class="center">${cVal.satang}</td>
-                </tr>
-            `;
-        });
-
-        const sumT = splitBahtSatang(sumAllTotal);
-        const sumC = splitBahtSatang(sumAllComp);
-
-        const html = `
-        <!DOCTYPE html>
-        <html lang="th">
-        <head>
-            <meta charset="UTF-8">
-            <title>ค่าตอบแทน</title>
-            <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-            <style>
+    // CSS ที่ใช้ร่วมกันของเอกสารพิมพ์
+    function printBaseCss(pageSize, pageMargin) {
+        return `
                 @page {
-                    size: A4 landscape;
-                    margin: 12mm 12mm 15mm 12mm;
+                    size: ${pageSize};
+                    margin: ${pageMargin};
                     @top-left { content: ""; }
                     @top-center { content: ""; }
                     @top-right { content: ""; }
@@ -2061,27 +2313,148 @@
                     }
                 }
                 * { box-sizing: border-box; }
-                body { font-family: 'Sarabun', sans-serif; font-size: 13.5px; color: #000; margin: 0; padding: 0; }
-                .header { text-align: center; line-height: 1.35; margin-bottom: 12px; }
-                .header h2 { margin: 0; font-size: 18px; }
-                .header p { margin: 2px 0; font-size: 14.5px; }
+                body { font-family: 'Sarabun', sans-serif; color: #000; background: #fff; margin: 0; padding: 0; }
+                .header { text-align: center; line-height: 1.4; margin-bottom: 16px; }
+                .header h2 { margin: 0; font-size: 19px; }
+                .header p { margin: 3px 0 0; font-size: 15px; }
                 table { width: 100%; border-collapse: collapse; }
                 thead { display: table-header-group; }
                 tr { break-inside: avoid; page-break-inside: avoid; }
-                th, td { border: 1px solid #000; padding: 5px 6px; font-size: 13px; }
+                th, td { border: 1px solid #000; vertical-align: middle; }
                 th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
                 .center { text-align: center; }
                 .right { text-align: right; }
-                .footer-sum { margin-top: 12px; font-weight: bold; font-size: 14.5px; line-height: 1.6; break-inside: avoid; page-break-inside: avoid; }
-            </style>
+                .nowrap { white-space: nowrap; }
+                .empty-row td { height: 32px; }
+
+                /* แถวท้ายตาราง + แถวรวม + ช่องลงชื่อ อยู่หน้าเดียวกันเสมอ */
+                tbody.keep-together { break-inside: avoid; page-break-inside: avoid; }
+                tr.sign-row td, tr.note-row td { border: none; padding: 0; }
+                tr.note-row td { padding-top: 12px; font-weight: bold; font-size: 14.5px; line-height: 1.6; }
+
+                /* ช่องลงชื่อผู้จัดทำ (เหมือนกันทั้ง 3 เอกสาร) */
+                .sign-block { margin-top: 60px; width: 290px; font-size: 16px; font-weight: bold; line-height: 2.1; }
+                .sign-line { border-bottom: 1.5px dotted #000; height: 30px; }
+                .sign-name, .sign-role, .sign-date { text-align: center; white-space: nowrap; }
+                .sign-date span { display: inline-block; width: 62px; border-bottom: 1.5px dotted #000; }
+        `;
+    }
+
+    // แถวช่องลงชื่อผู้จัดทำ (อยู่ในตารางเพื่อให้ย้ายหน้าไปพร้อมแถวท้ายตาราง)
+    function signatureRowHtml(colspan) {
+        return `
+                    <tr class="sign-row">
+                        <td colspan="${colspan}">
+                            <div class="sign-block">
+                                <div class="sign-line"></div>
+                                <div class="sign-name">( ${escapeHtml(decodePreparer())} )</div>
+                                <div class="sign-role">ผู้จัดทำ</div>
+                                <div class="sign-date">วันที่<span></span>/<span></span>/<span></span></div>
+                            </div>
+                        </td>
+                    </tr>`;
+    }
+
+    // ประกอบเนื้อตาราง: เติมแถวว่างให้ครบขั้นต่ำ แล้วแยก N แถวสุดท้ายไปไว้กับแถวรวมและช่องลงชื่อ
+    function buildPrintTbody(dataRows, colspan, summaryRowsHtml) {
+        const rows = dataRows.slice();
+        const blankRow = `<tr class="empty-row">${'<td></td>'.repeat(colspan)}</tr>`;
+        while (rows.length < PRINT_MIN_ROWS) rows.push(blankRow);
+
+        const keepCount = Math.min(PRINT_KEEP_LAST_ROWS, rows.length);
+        const mainRows = rows.slice(0, rows.length - keepCount).join('');
+        const tailRows = rows.slice(rows.length - keepCount).join('');
+
+        return `
+                <tbody>${mainRows}</tbody>
+                <tbody class="keep-together">
+                    ${tailRows}
+                    ${summaryRowsHtml}
+                    ${signatureRowHtml(colspan)}
+                </tbody>`;
+    }
+
+    function printHeaderHtml(title, lines, dateHeader) {
+        return `
+            <div class="header">
+                <h2>${escapeHtml(title)}</h2>
+                ${lines.map(l => `<p>${escapeHtml(l)}</p>`).join('')}
+                ${dateHeader ? `<p style="font-size:14px; font-weight:bold;">${escapeHtml(dateHeader)}</p>` : ''}
+            </div>`;
+    }
+
+    function printDocumentHtml(docTitle, css, bodyHtml) {
+        return `
+        <!DOCTYPE html>
+        <html lang="th">
+        <head>
+            <meta charset="UTF-8">
+            <title>${escapeHtml(docTitle)}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+            <style>${css}</style>
         </head>
         <body>
-            <div class="header">
-                <h2>คิดค่าตอบแทนหนังสือ/ตำราเรียน</h2>
-                <p>งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์</p>
-                <p>สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง</p>
-                ${dateHeader ? `<p style="font-size:14px; font-weight:bold;">${escapeHtml(dateHeader)}</p>` : ''}
-            </div>
+            ${bodyHtml}
+        </body>
+        </html>`;
+    }
+
+    // =========================================================================
+    // 5.1 พิมพ์ไฟล์ 02: คิดค่าตอบแทน (A4 แนวนอน)
+    // =========================================================================
+    function printDoc02() {
+        const list = getPrintListOrAlert('comp');
+        if (!list) return;
+
+        const pct = getCompPercent();
+        let sumAllTotal = 0, sumAllComp = 0;
+
+        const dataRows = list.map((item, idx) => {
+            const rowTotal = roundMoney(item.total);
+            const comp = roundMoney(rowTotal * (pct / 100));
+            sumAllTotal = roundMoney(sumAllTotal + rowTotal);
+            sumAllComp = roundMoney(sumAllComp + comp);
+            const pVal = splitBahtSatang(item.price);
+            const tVal = splitBahtSatang(rowTotal);
+            const cVal = splitBahtSatang(comp);
+            return `
+                    <tr>
+                        <td class="center">${idx + 1}</td>
+                        <td>${escapeHtml(item.title)}</td>
+                        <td>${escapeHtml(item.author)}</td>
+                        <td class="center">${item.qty}</td>
+                        <td class="center">${pVal.baht}</td>
+                        <td class="center">${pVal.satang}</td>
+                        <td class="center">${tVal.baht}</td>
+                        <td class="center">${tVal.satang}</td>
+                        <td class="center">${pct}%</td>
+                        <td class="center">${cVal.baht}</td>
+                        <td class="center">${cVal.satang}</td>
+                    </tr>`;
+        });
+
+        const sumT = splitBahtSatang(sumAllTotal);
+        const sumC = splitBahtSatang(sumAllComp);
+        const summaryRows = `
+                    <tr>
+                        <td colspan="6" class="center"><strong>รวม</strong></td>
+                        <td class="center"><strong>${sumT.baht}</strong></td>
+                        <td class="center"><strong>${sumT.satang}</strong></td>
+                        <td></td>
+                        <td class="center"><strong>${sumC.baht}</strong></td>
+                        <td class="center"><strong>${sumC.satang}</strong></td>
+                    </tr>
+                    <tr class="note-row">
+                        <td colspan="11">รวมยอดคิดค่าตอบแทน ${formatNum(sumAllComp)} บาท (${thaiBahtText(sumAllComp)})</td>
+                    </tr>`;
+
+        const css = printBaseCss('A4 landscape', '12mm 12mm 15mm 12mm') + `
+                body { font-size: 13.5px; }
+                th, td { padding: 5px 6px; font-size: 13px; }
+        `;
+
+        const body = `
+            ${printHeaderHtml('คิดค่าตอบแทนหนังสือ/ตำราเรียน', ['งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์', 'สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง'], getDateRangeHeader())}
             <table>
                 <thead>
                     <tr>
@@ -2103,102 +2476,47 @@
                         <th width="3%">ส.ต.</th>
                     </tr>
                 </thead>
-                <tbody>
-                    ${rowsHtml}
-                    <tr>
-                        <td colspan="6" class="center"><strong>รวม</strong></td>
-                        <td class="center"><strong>${sumT.baht}</strong></td>
-                        <td class="center"><strong>${sumT.satang}</strong></td>
-                        <td></td>
-                        <td class="center"><strong>${sumC.baht}</strong></td>
-                        <td class="center"><strong>${sumC.satang}</strong></td>
-                    </tr>
-                </tbody>
-            </table>
-            <div class="footer-sum">
-                รวมยอดคิดค่าตอบแทน ${formatNum(sumAllComp)} บาท (${thaiBahtText(sumAllComp)})
-            </div>
-        </body>
-        </html>`;
+                ${buildPrintTbody(dataRows, 11, summaryRows)}
+            </table>`;
 
-        openPrintWindow(html);
+        openPrintWindow(printDocumentHtml('ค่าตอบแทน', css, body));
     }
 
     // =========================================================================
-    // 6. พิมพ์ไฟล์ 03: รายการหนังสือ (A4 แนวตั้ง - เต็มหน้ากระดาษก่อนขึ้นหน้าใหม่ + แสดงยอดรวม)
+    // 5.2 พิมพ์ไฟล์ 03: รายการหนังสือ (A4 แนวตั้ง)
     // =========================================================================
     function printDoc03() {
-        const list = getFilteredBooksForPrint();
-        if (list.length === 0) return alert('ไม่มีข้อมูลในช่วงวันที่ที่เลือก');
+        const list = getPrintListOrAlert('book');
+        if (!list) return;
 
-        const dateHeader = getDateRangeHeader();
-        let rowsHtml = '';
         let sumTotal = 0;
-
-        list.forEach((item, idx) => {
+        const dataRows = list.map((item, idx) => {
             const rowTotal = roundMoney(item.total);
             sumTotal = roundMoney(sumTotal + rowTotal);
-            rowsHtml += `
-                <tr>
-                    <td class="center">${idx + 1}</td>
-                    <td>${escapeHtml(item.title)}</td>
-                    <td class="center">${escapeHtml(item.status)}</td>
-                    <td class="center">${escapeHtml(item.receiptNo || '-')}</td>
-                    <td class="center">${escapeHtml(formatThaiDate(item.transferDate))}</td>
-                    <td class="center">${formatNum(rowTotal)}</td>
-                </tr>
-            `;
+            return `
+                    <tr>
+                        <td class="center">${idx + 1}</td>
+                        <td>${escapeHtml(item.title)}</td>
+                        <td class="center">${escapeHtml(item.status)}</td>
+                        <td class="center">${escapeHtml(item.receiptNo || '-')}</td>
+                        <td class="center">${escapeHtml(formatThaiDate(item.transferDate))}</td>
+                        <td class="center">${formatNum(rowTotal)}</td>
+                    </tr>`;
         });
 
-        const html = `
-        <!DOCTYPE html>
-        <html lang="th">
-        <head>
-            <meta charset="UTF-8">
-            <title>รายการจัดซื้อ</title>
-            <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-            <style>
-                @page {
-                    size: A4 portrait;
-                    margin: 14mm 14mm 16mm 14mm;
-                    @top-left { content: ""; }
-                    @top-center { content: ""; }
-                    @top-right { content: ""; }
-                    @bottom-left {
-                        content: "งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์ สจล.";
-                        font-family: 'Sarabun', sans-serif;
-                        font-size: 11px;
-                        color: #333;
-                    }
-                    @bottom-center { content: ""; }
-                    @bottom-right {
-                        content: "หน้า " counter(page) "/" counter(pages);
-                        font-family: 'Sarabun', sans-serif;
-                        font-size: 11px;
-                        color: #333;
-                    }
-                }
-                * { box-sizing: border-box; }
-                body { font-family: 'Sarabun', sans-serif; font-size: 14px; color: #000; margin: 0; padding: 0; }
-                .header { text-align: center; line-height: 1.4; margin-bottom: 16px; }
-                .header h2 { margin: 0; font-size: 18px; }
-                .header p { margin: 2px 0; font-size: 15px; }
-                table { width: 100%; border-collapse: collapse; }
-                thead { display: table-header-group; }
-                tr { break-inside: avoid; page-break-inside: avoid; }
-                th, td { border: 1px solid #000; padding: 5px 8px; font-size: 13px; }
-                th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
-                .center { text-align: center; }
-                .right { text-align: right; }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h2>รายการหนังสือ/ตำราเรียน</h2>
-                <p>งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์</p>
-                <p>สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง</p>
-                ${dateHeader ? `<p style="font-size:14px; font-weight:bold;">${escapeHtml(dateHeader)}</p>` : ''}
-            </div>
+        const summaryRows = `
+                    <tr>
+                        <td colspan="5" class="center"><strong>รวม</strong></td>
+                        <td class="center"><strong>${formatNum(sumTotal)}</strong></td>
+                    </tr>`;
+
+        const css = printBaseCss('A4 portrait', '14mm 14mm 16mm 14mm') + `
+                body { font-size: 14px; }
+                th, td { padding: 5px 8px; font-size: 13px; }
+        `;
+
+        const body = `
+            ${printHeaderHtml('รายการหนังสือ/ตำราเรียน', ['งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์', 'สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง'], getDateRangeHeader())}
             <table>
                 <thead>
                     <tr>
@@ -2210,18 +2528,165 @@
                         <th width="14%">จำนวน</th>
                     </tr>
                 </thead>
-                <tbody>
-                    ${rowsHtml}
-                    <tr>
-                        <td colspan="5" class="center"><strong>รวม</strong></td>
-                        <td class="center"><strong>${formatNum(sumTotal)}</strong></td>
-                    </tr>
-                </tbody>
-            </table>
-        </body>
-        </html>`;
+                ${buildPrintTbody(dataRows, 6, summaryRows)}
+            </table>`;
 
-        openPrintWindow(html);
+        openPrintWindow(printDocumentHtml('รายการจัดซื้อ', css, body));
+    }
+
+    // =========================================================================
+    // 5.3 พิมพ์ไฟล์ 04: รายการขอออกเลขที่ใบเสร็จรับเงิน (A4 แนวตั้ง)
+    // =========================================================================
+    function printDoc04() {
+        const list = getPrintListOrAlert('receipt');
+        if (!list) return;
+
+        let sumTotal = 0;
+        const dataRows = list.map((item, idx) => {
+            const rowTotal = roundMoney(item.total);
+            sumTotal = roundMoney(sumTotal + rowTotal);
+            return `
+                    <tr>
+                        <td class="center">${idx + 1}</td>
+                        <td class="nowrap">${escapeHtml(item.author)}</td>
+                        <td class="center">${escapeHtml(item.title)}</td>
+                        <td class="center">${escapeHtml(item.status)}</td>
+                        <td class="center">${escapeHtml(formatThaiDate(item.transferDate))}</td>
+                        <td class="center">${formatNum(rowTotal)}</td>
+                    </tr>`;
+        });
+
+        const summaryRows = `
+                    <tr>
+                        <td colspan="5" class="center">รวม</td>
+                        <td class="center"><strong>${formatNum(sumTotal)}</strong></td>
+                    </tr>`;
+
+        const css = printBaseCss('A4 portrait', '16mm 14mm 16mm 14mm') + `
+                body { font-size: 14px; }
+                th, td { padding: 6px 7px; font-size: 14px; }
+                th { white-space: nowrap; }
+        `;
+
+        const body = `
+            ${printHeaderHtml('รายการขอออกเลขที่ใบเสร็จรับเงิน', ['งานเทคโนโลยีการศึกษา คณะวิศวกรรมศาสตร์ สจล.'], '')}
+            <table>
+                <thead>
+                    <tr>
+                        <th width="6%">ลำดับ</th>
+                        <th width="27%">ชื่อผู้โอนเงิน</th>
+                        <th width="32%">รายการหนังสือ/ตำราเรียน</th>
+                        <th width="9%">สถานะ</th>
+                        <th width="12%">วันที่โอน</th>
+                        <th width="14%">จำนวน</th>
+                    </tr>
+                </thead>
+                ${buildPrintTbody(dataRows, 6, summaryRows)}
+            </table>`;
+
+        openPrintWindow(printDocumentHtml('รายการขอออกเลขที่ใบเสร็จรับเงิน', css, body));
+    }
+
+    // =========================================================================
+    // 6.2 พิมพ์หลักฐาน (ใบเสร็จรับเงิน / สลิปการโอนเงิน) จากไฟล์รูปใน Google Drive
+    //     หน้าละ 1 ใบ จัดกึ่งกลางกระดาษ A4 มีแต่รูปเท่านั้น (พิมพ์ หรือเลือก "บันทึกเป็น PDF" ได้จากหน้าต่างพิมพ์)
+    // =========================================================================
+    // ดึงรหัสไฟล์จากลิงก์ Google Drive (รองรับ /file/d/ID/..., open?id=ID, uc?id=ID, thumbnail?id=ID)
+    function extractDriveFileId(url) {
+        if (!url || typeof url !== 'string') return '';
+        let parsed;
+        try {
+            parsed = new URL(url.trim());
+        } catch (e) {
+            return '';
+        }
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+        const host = parsed.hostname.toLowerCase();
+        if (host !== 'drive.google.com' && host !== 'docs.google.com') return '';
+
+        const byPath = parsed.pathname.match(/\/d\/([A-Za-z0-9_-]{10,})/);
+        if (byPath) return byPath[1];
+        const byQuery = parsed.searchParams.get('id');
+        if (byQuery && /^[A-Za-z0-9_-]{10,}$/.test(byQuery)) return byQuery;
+        return '';
+    }
+
+    // ลิงก์รูปขนาดใหญ่ของไฟล์ใน Drive (กว้าง 2000px พอสำหรับพิมพ์ A4)
+    function driveImageUrl(fileId) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w2000`;
+    }
+
+    function printEvidence(id) {
+        const b = books.find(x => x.id === id);
+        if (!b) return;
+
+        const sheets = [];
+        const notDrive = [];
+        const addSheet = (label, link) => {
+            if (!link) return;
+            const fileId = extractDriveFileId(link);
+            if (fileId) sheets.push({ label, src: driveImageUrl(fileId) });
+            else notDrive.push(label);
+        };
+        addSheet('ใบเสร็จรับเงิน', b.receiptLink);
+        addSheet('สลิปการโอนเงิน', b.slipLink);
+
+        if (sheets.length === 0) {
+            alert('❌ ไม่มีไฟล์ที่พิมพ์ได้ (รองรับเฉพาะลิงก์ไฟล์รูปจาก Google Drive)');
+            return;
+        }
+        if (notDrive.length > 0) {
+            alert(`⚠️ ${notDrive.join(' และ ')} ไม่ใช่ลิงก์ Google Drive จึงพิมพ์ได้เฉพาะไฟล์ที่เหลือ`);
+        }
+
+        const sheetsHtml = sheets.map(sh => `
+            <section class="sheet">
+                <div class="img-area">
+                    <img src="${escapeHtml(sh.src)}" alt="${escapeHtml(sh.label)}" referrerpolicy="no-referrer">
+                </div>
+            </section>`).join('');
+
+        // หน้าเอกสารมีแต่รูปเท่านั้น: ตั้งขอบกระดาษ = 0 เพื่อไม่ให้เบราว์เซอร์พิมพ์หัว/ท้ายกระดาษ
+        // (วันที่, ชื่อหน้า, about:blank, เลขหน้า) แล้วเว้นระยะขอบ 10mm ไว้ภายในหน้าแทน
+        const css = `
+                @page { size: A4 portrait; margin: 0; }
+                * { box-sizing: border-box; }
+                html, body { margin: 0; padding: 0; background: #fff; }
+                /* 1 หน้า = 1 รูป: ขนาด A4 (210 x 297mm) เผื่อ 1mm กันหน้าว่างเกิน */
+                .sheet {
+                    width: 210mm;
+                    height: 296mm;
+                    padding: 10mm;
+                    overflow: hidden;
+                    break-after: page;
+                    page-break-after: always;
+                }
+                .sheet:last-child { break-after: auto; page-break-after: auto; }
+                .img-area {
+                    width: 100%;
+                    height: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .img-area img {
+                    max-width: 100%;
+                    max-height: 100%;
+                    object-fit: contain;
+                    display: block;
+                }
+                .img-error {
+                    font-family: 'Sarabun', sans-serif;
+                    border: 2px dashed #dc2626;
+                    color: #dc2626;
+                    padding: 24px;
+                    font-size: 16px;
+                    text-align: center;
+                    max-width: 80%;
+                }
+        `;
+
+        openPrintWindow(printDocumentHtml(`หลักฐาน ลำดับ ${b.seqNo}`, css, sheetsHtml));
     }
 
     // เปิดหน้าต่างพิมพ์ แล้วสั่งพิมพ์จากหน้าหลักหลังฟอนต์ Sarabun โหลดเสร็จ (มีตัวกันค้าง)
@@ -2249,16 +2714,37 @@
                 console.warn('Print notice:', err);
             }
         };
-        fallbackTimer = setTimeout(doPrint, 3000);
+        // มีรูปภาพ (สลิป/ใบเสร็จ) ให้รอนานขึ้น เพื่อให้รูปโหลดครบก่อนสั่งพิมพ์
+        const images = Array.from(win.document.images);
+        fallbackTimer = setTimeout(doPrint, images.length > 0 ? 20000 : 3000);
+
+        const waitImage = (img) => new Promise(resolve => {
+            if (img.complete) return resolve();
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+        });
+
+        // รูปที่โหลดไม่สำเร็จ: แสดงข้อความแทนรูปในหน้าพิมพ์
+        const markFailedImages = () => {
+            images.forEach(img => {
+                if (img.naturalWidth === 0) {
+                    const box = win.document.createElement('div');
+                    box.className = 'img-error';
+                    box.textContent = '⚠️ โหลดรูปไม่สำเร็จ กรุณาตรวจว่าไฟล์ใน Google Drive แชร์แบบ "ทุกคนที่มีลิงก์" และเป็นไฟล์รูปภาพ';
+                    img.replaceWith(box);
+                }
+            });
+        };
 
         const afterLoad = () => {
             try {
                 const fonts = win.document.fonts;
-                if (fonts && fonts.ready) {
-                    fonts.ready.then(doPrint, doPrint);
-                } else {
+                const waits = images.map(waitImage);
+                if (fonts && fonts.ready) waits.push(fonts.ready.catch(() => {}));
+                Promise.all(waits).then(() => {
+                    markFailedImages();
                     doPrint();
-                }
+                }, doPrint);
             } catch (err) {
                 doPrint();
             }
@@ -2285,7 +2771,7 @@
         document.getElementById('loginForm').addEventListener('submit', doLogin);
         document.getElementById('logoutBtn').addEventListener('click', () => logout());
 
-        [1, 2, 3].forEach(i => {
+        [1, 2, 3, 4].forEach(i => {
             document.getElementById(`tab${i}`).addEventListener('click', () => switchTab(i));
         });
 
@@ -2303,6 +2789,7 @@
             if (!Number.isFinite(id)) return;
             if (btn.dataset.action === 'edit') editBook(id);
             else if (btn.dataset.action === 'delete') delBook(id, btn);
+            else if (btn.dataset.action === 'print-evidence') printEvidence(id);
         });
 
         // ปุ่มเปลี่ยนหน้า (Event Delegation)
@@ -2317,6 +2804,36 @@
         bindPager('pageBtns', goToPage);
         bindPager('pageBtns2', goToPage2);
         bindPager('pageBtns3', goToPage3);
+        bindPager('pageBtns4', goToPage4);
+
+        // แท็บออกเลขที่ใบเสร็จ: ตัวกรองวันที่, ช่องเลือกรายการ และปุ่มพิมพ์
+        const onReceiptDateChange = () => { currentPage4 = 1; renderReceiptTable(); };
+        document.getElementById('startDate4').addEventListener('change', onReceiptDateChange);
+        document.getElementById('endDate4').addEventListener('change', onReceiptDateChange);
+        document.getElementById('clearDates4Btn').addEventListener('click', clearDates4);
+        document.getElementById('printDoc04Btn').addEventListener('click', printDoc04);
+
+        // ช่องติ๊กเลือกรายการ + เลือกทั้งหมด ของ 3 แท็บ (Event Delegation)
+        Object.keys(selections).forEach(key => {
+            const sel = selections[key];
+            document.getElementById(sel.tbodyId).addEventListener('change', (ev) => {
+                const cb = ev.target.closest('input.js-row-check');
+                if (!cb || cb.dataset.sel !== key) return;
+                const id = Number(cb.dataset.id);
+                if (!Number.isFinite(id)) return;
+                if (cb.checked) sel.excluded.delete(id);
+                else sel.excluded.add(id);
+                updateSelectionUI(key);
+            });
+            document.getElementById(sel.selectAllId).addEventListener('change', (ev) => {
+                const checkAll = ev.target.checked;
+                sel.getList().forEach(b => {
+                    if (checkAll) sel.excluded.delete(b.id);
+                    else sel.excluded.add(b.id);
+                });
+                sel.render();
+            });
+        });
 
         document.getElementById('startDate1').addEventListener('change', () => syncDates(1));
         document.getElementById('endDate1').addEventListener('change', () => syncDates(1));
