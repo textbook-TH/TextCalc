@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5+48sCxVa5F3P+SFc9Qjy0AbvlkCLP79oTcCQkPrzps=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DDh71OFt77KoIBWzwtZz8Pbk9gmVr0yJF8tecn32gfY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <!-- หน้าสำหรับผู้ดูแลระบบ: ไม่ให้ search engine เก็บหน้านี้ -->
     <meta name="robots" content="noindex, nofollow">
@@ -2622,14 +2622,14 @@
 
         const sheets = [];
         const notDrive = [];
-        const addSheet = (label, link) => {
+        const addSheet = (kind, label, link) => {
             if (!link) return;
             const fileId = extractDriveFileId(link);
-            if (fileId) sheets.push({ label, src: driveImageUrl(fileId) });
+            if (fileId) sheets.push({ kind, label, src: driveImageUrl(fileId) });
             else notDrive.push(label);
         };
-        addSheet('ใบเสร็จรับเงิน', b.receiptLink);
-        addSheet('สลิปการโอนเงิน', b.slipLink);
+        addSheet('receipt', 'ใบเสร็จรับเงิน', b.receiptLink);
+        addSheet('slip', 'สลิปการโอนเงิน', b.slipLink);
 
         if (sheets.length === 0) {
             alert('❌ ไม่มีไฟล์ที่พิมพ์ได้ (รองรับเฉพาะลิงก์ไฟล์รูปจาก Google Drive)');
@@ -2686,7 +2686,13 @@
                 }
         `;
 
-        openPrintWindow(printDocumentHtml(`หลักฐาน ลำดับ ${b.seqNo}`, css, sheetsHtml));
+        // ชื่อไฟล์ตอน "บันทึกเป็น PDF" (ใช้ชื่อหน้าต่าง): ตามไฟล์ที่พิมพ์ + เลขลำดับ เช่น ใบเสร็จ 2, สลิป 2, ใบเสร็จ-สลิป 2
+        const hasReceipt = sheets.some(sh => sh.kind === 'receipt');
+        const hasSlip = sheets.some(sh => sh.kind === 'slip');
+        const namePrefix = hasReceipt && hasSlip ? 'ใบเสร็จ-สลิป' : (hasReceipt ? 'ใบเสร็จ' : 'สลิป');
+        const fileTitle = `${namePrefix} ${b.seqNo}`;
+
+        openPrintWindow(printDocumentHtml(fileTitle, css, sheetsHtml));
     }
 
     // เปิดหน้าต่างพิมพ์ แล้วสั่งพิมพ์จากหน้าหลักหลังฟอนต์ Sarabun โหลดเสร็จ (มีตัวกันค้าง)
